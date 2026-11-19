@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+{% block contenu %}
+<div class="fr-grid-row fr-grid-row--center">
+  <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
+    <h1>Connexion</h1>
+    <p>Cet environnement de test n'a pas de mot de passe ni de double authentification.
+       Choisissez un compte fictif ; vous pourrez ensuite changer de profil dans l'en-tête.</p>
+    {% for u in utilisateurs %}
+    <form method="post" action="/connexion" class="siao-carte">
+      <input type="hidden" name="uid" value="{{ u.id }}">
+      <h2 class="fr-h5 fr-mb-1w">{{ u.nom_complet }}</h2>
+      <p class="fr-text--sm fr-mb-1w">{{ u.territoire.nom }}{% if u.structure %} · {{ u.structure.nom }}{% endif %}</p>
+      <p class="fr-text--sm">Profils : {% for p in u.profils %}{{ R.PROFILS[p] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      <button class="fr-btn" type="submit">Se connecter</button>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

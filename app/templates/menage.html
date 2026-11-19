@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block titre %}Ménage {{ m.id }}{% endblock %}
+{% block contenu %}
+{% set cp = m.contact_principal_id %}
+<div class="siao-menage-entete">
+  <div>
+    <h1 class="fr-h2"><a href="/personnes" title="Retour à la recherche">&lt;</a> Ménage - ID {{ m.id }}</h1>
+    <div class="siao-menage-sous"><span class="fr-icon-user-fill" aria-hidden="true"></span> {{ m.vivants|length }} personne{{ 's' if m.vivants|length > 1 }} dans ce ménage
+      {% for p in m.personnes if p.id == cp %}<span class="siao-badge">{{ p.prenom }} {{ p.nom }}</span>{% endfor %}</div>
+  </div>
+  <div class="siao-entete-droite">
+    <div class="siao-actions">
+      {% if peut_appeler or user.profil == 'GESTIONNAIRE_STRUCTURE' %}
+      <form method="post" action="/menages/{{ m.id }}/demande-115" class="siao-inline">
+        <button class="fr-btn fr-btn--sm" type="submit" {% if not appel %}disabled title="Une demande d'hébergement d'urgence ne peut être créée que lorsqu'un appel est en cours"{% endif %}>Créer une demande d'hébergement</button>
+      </form>
+      <button class="fr-btn fr-btn--sm fr-btn--secondary" disabled title="Demandes de prestation (maraude) : non reproduites dans cette version">Créer une demande de prestation</button>
+      {% endif %}
+      <a class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-download-fill fr-btn--icon-left" href="/menages/{{ m.id }}/fiche" target="_blank">Télécharger la fiche</a>
+    </div>
+    <div class="siao-maj">Toutes les informations sont sauvegardées<br>Dernière mise à jour le {{ m.maj_le|d }} à {{ m.maj_le.strftime('%H:%M') }}{% if m.maj_par %} par {{ m.maj_par }}{% endif %}</div>
+  </div>
+</div>
+
+<nav class="siao-onglets" aria-label="Onglets de la fiche ménage">
+  {% for k, lib in onglets %}<a href="/menages/{{ m.id }}?onglet={{ k }}" {% if k == onglet %}aria-current="page"{% endif %}>{{ lib }}</a>{% endfor %}
+</nav>
+
+{# ======================================================== Onglet Ménage #}
+{% if onglet == 'menage' %}
+<p><a href="#demandes" class="fr-link fr-icon-arrow-down-line fr-link--icon-right">Accéder aux demandes du ménage</a></p>
+<h2 class="fr-h4">Composition du ménage</h2>
+<div class="siao-actions">
+  <a class="siao-btn siao-btn--outline" href="/personnes?ajout_menage={{ m.id }}"><span class="fr-icon-user-add-line fr-icon--sm" aria-hidden="true"></span> Ajouter des personnes</a>
+  <button class="siao-btn siao-btn--outline" data-modal="modal-retirer" {% if m.personnes|length < 2 %}disabled{% endif %}><span class="fr-icon-close-line fr-icon--sm" aria-hidden="true"></span> Retirer des personnes</button>
+  <button class="siao-btn siao-btn--outline" data-modal="modal-deces">Gérer les décès</button>
+  <button class="siao-btn siao-btn--outline" disabled title="Envoi de SMS non reproduit">Envoyer un SMS</button>
+</div>
+
+<div class="siao-vignettes">
+  {% for p in m.personnes %}
+  <div class="siao-vignette {% if p.decede %}siao-vignette--decede{% endif %}">
+    {% if p.id == cp %}<span class="siao-badge fr-mb-1w">Contact principal</span>{% endif %}
+    <div><span class="fr-icon-account-circle-fill fr-icon--sm" aria-hidden="true" style="color:#999"></span> <b>{{ p.nom }}</b></div>
+    <div class="ident">{{ p.prenom }}<br>{{ p.id }}</div>
+    <div>{% if p.decede %}Décédé(e){% if p.date_deces %} le {{ p.date_deces|d }}{% endif %}{% else %}{{ p.age }} ans{% endif %} - {{ p.date_naissance|d }}</div>
+    <div>Tel: {{ p.telephone or 'Non renseigné' }}</div>
+    <div>Durée d'errance: {{ p.duree_errance or 'Non renseigné' }}</div>
+    <div class="picto">
+      {% if p.victime_violences %}<span class="fr-icon-flashlight-line" title="Personne victime de violences"></span>{% endif %}
+      {% if p.pmr %}<span title="Personne à mobilité réduite">♿</span>{% endif %}
+      {% if p.enceinte %}<span title="Femme enceinte{% if p.date_terme %} — terme le {{ p.date_terme|d }}{% endif %}">🤰</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<form method="post" action="/menages/{{ m.id }}/composition" class="siao-carte">
+  <div class="fr-grid-row fr-grid-row--gutters">
+    <div class="fr-col-12 fr-col-md-6 fr-select-group">
+      <label class="fr-label" for="typologie">Typologie du ménage</label>
+      <select class="fr-select" id="typologie" name="typologie"><option value="">Sélectionnez une option</option>{% for t in R.TYPOLOGIES_MENAGE %}<option {% if t == m.typologie %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+    </div>
+    <div class="fr-col-12 fr-col-md-6 fr-select-group">
+      <label class="fr-label" for="contact_principal">Contact principal</label>
+      <select class="fr-select" id="contact_principal" name="contact_principal">{% for p in m.personnes %}<option value="{{ p.id }}" {% if p.id == cp %}selected{% endif %} {% if p.decede and p.id != cp %}disabled{% endif %}>{{ p.nom }} {{ p.prenom }}</option>{% endfor %}</select>
+    </div>
+    <div class="fr-col-12 fr-col-md-6">
+      <span class="fr-label">Présence d'animaux</span>
+      <div class="siao-seg fr-mt-1w">
+        <input type="radio" id="an-o" name="animal" value="Oui" {% if m.animal == 'Oui' %}checked{% endif %}><label for="an-o">Oui</label>
+        <input type="radio" id="an-n" name="animal" value="Non" {% if m.animal == 'Non' %}checked{% endif %}><label for="an-n">Non</label>
+      </div>
+      <div class="fr-grid-row fr-grid-row--gutters fr-mt-1w">
+        {% for a in R.ANIMAUX %}<div class="fr-col-4"><label class="fr-label" for="nb-{{ a }}">{{ a }} (nombre)</label><input class="fr-input" type="number" min="0" id="nb-{{ a }}" name="{{ {'Chien':'chien','Chat':'chat','Autres':'autres'}[a] }}" value="{{ m.animaux.get(a, 0) }}"></div>{% endfor %}
+      </div>
+    </div>
+    <div class="fr-col-12 fr-col-md-6">
+      <span class="fr-label">Le ménage a-t-il un suivi social ?</span>
+      <div class="fr-grid-row fr-grid-row--gutters fr-mt-1v">
+        <div class="fr-col-6"><input class="fr-input" name="suivi_type" placeholder="Type du suivi social" value="{{ m.suivi_social.get('type', '') }}"></div>
+        <div class="fr-col-6"><input class="fr-input" name="suivi_organisme" placeholder="Nom de l'organisme" value="{{ m.suivi_social.get('organisme', '') }}"></div>
+        <div class="fr-col-6"><input class="fr-input" name="suivi_referent" placeholder="Nom du référent" value="{{ m.suivi_social.get('referent', '') }}"></div>
+        <div class="fr-col-6"><input class="fr-input" name="suivi_contact" placeholder="Contact du référent" value="{{ m.suivi_social.get('contact', '') }}"></div>
+      </div>
+    </div>
+  </div>
+  <div class="siao-enregistrer"><button class="fr-btn" type="submit">Enregistrer</button></div>
+</form>
+
+<h2 class="fr-h3 fr-mt-6w" id="demandes">Demandes du ménage</h2>
+<div class="siao-actions">
+  <button class="siao-btn siao-btn--outline" disabled>Exporter les demandes (XLS)</button>
+  <button class="siao-btn siao-btn--outline" disabled>Exporter les réitérations (XLS)</button>
+</div>
+<form method="get" class="fr-grid-row fr-grid-row--gutters" style="max-width:40rem">
+  <div class="fr-col-8 fr-select-group">
+    <label class="fr-label" for="filtre-p">Personne(s) concernée(s)</label>
+    <select class="fr-select" id="filtre-p" name="personne" onchange="this.form.submit()"><option value="">Filtrer sur les personnes</option>{% for p in m.personnes %}<option value="{{ p.id }}" {% if filtre_personne == p.id|string %}selected{% endif %}>{{ p.nom }} {{ p.prenom }}</option>{% endfor %}</select>
+  </div>
+</form>
+<h3 class="fr-h5 fr-mt-2w">Demandes insertion (0/0 au total)</h3>
+<p class="fr-text--sm siao-muted">Le volet Insertion n'est pas reproduit dans cette copie.</p>
+<h3 class="fr-h5">Demandes 115 ({{ demandes115|length }}/{{ demandes115|length }} au total)</h3>
+<div class="siao-kpis">
+  <div class="siao-kpi k1"><b>{{ demandes115|length }}</b><span>Demandes<br>hébergement</span></div>
+  <div class="siao-kpi k2"><b>{{ demandes115|rejectattr('cloturee')|list|length }}</b><span>Demandes<br>actives</span></div>
+  <div class="siao-kpi k3"><b>{{ demandes115|selectattr('cloturee')|list|length }}</b><span>Demandes<br>clôturées</span></div>
+  <div class="siao-kpi k4"><b>{{ demandes115|rejectattr('pourvue')|selectattr('cloturee')|list|length }}</b><span>Demandes non<br>pourvues</span></div>
+  <div class="siao-kpi k5"><b>0</b><span>Demandes de<br>prestations</span></div>
+</div>
+<div class="siao-acc siao-acc--gris" style="padding:0">
+  <div style="padding:.6rem 1rem;background:#f2f2f2">Historique des demandes 115 ({{ demandes115|length }} au total)</div>
+  <div class="siao-table-wrap"><table class="siao-table">
+    <thead><tr><th>Numéro de Demande</th><th>Date de la demande</th><th>Type de demande</th><th>Nbre de personnes</th><th>Demandeur principal</th><th>Demande pourvue</th><th>Statut</th><th>Département d'origine</th><th>Nom de la structure</th></tr></thead>
+    <tbody>
+    {% for d in demandes115 %}
+      <tr data-href="/demandes/{{ d.id }}"><td>{{ d.id }}</td><td>{{ d.cree_le|d }}</td><td>{{ d.type_demande }}</td><td>{{ d.lignes_actives|length }}</td><td>{{ d.demandeur_principal.prenom if d.demandeur_principal }} {{ d.demandeur_principal.nom if d.demandeur_principal }}</td><td>{{ 'Oui' if d.pourvue else 'Non' }}</td><td>{{ d.statut }}</td><td>{{ d.territoire.code }}</td><td>{{ d.structure.nom if d.structure }}</td></tr>
+    {% else %}<tr><td class="vide" colspan="9">Aucune demande 115</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{# ======================================================== Onglet Identité #}
+{% elif onglet == 'identite' %}
+<h2 class="fr-h3">Identité des membres du ménage</h2>
+<p class="fr-text--sm">Sélectionnez une personne pour modifier ses informations</p>
+<p><a class="siao-btn siao-btn--outline" href="/personnes?ajout_menage={{ m.id }}"><span class="fr-icon-user-add-line fr-icon--sm" aria-hidden="true"></span> Ajouter une nouvelle personne</a></p>
+{% for p in m.personnes %}
+<div class="siao-carte" id="p{{ p.id }}">
+  {% if modifier == p.id %}
+  <form method="post" action="/personnes/{{ p.id }}/identite">
+    <h3>1. Etat civil</h3>
+    <div class="siao-grille">
+      <div class="fr-input-group"><label class="fr-label">Nom de naissance <span class="siao-requis">*</span></label><input class="fr-input" name="nom" value="{{ p.nom }}" required></div>
+      <div class="fr-input-group"><label class="fr-label">Prénom <span class="siao-requis">*</span></label><input class="fr-input" name="prenom" value="{{ p.prenom }}" required></div>
+      <div class="fr-input-group"><label class="fr-label">Nom d'usage</label><input class="fr-input" name="nom_usage" value="{{ p.nom_usage }}"></div>
+      <div class="fr-select-group"><label class="fr-label">Sexe déclaré <span class="siao-requis">*</span></label><select class="fr-select" name="sexe">{% for s in R.SEXES %}<option {% if s == p.sexe %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="fr-input-group"><label class="fr-label">Date de naissance <span class="siao-requis">*</span></label><input class="fr-input" type="date" name="date_naissance" value="{{ p.date_naissance|iso }}"></div>
+      <div class="fr-select-group"><label class="fr-label">Situation</label><select class="fr-select" name="situation_familiale">{% for s in R.SITUATIONS_FAMILIALES %}<option {% if s == p.situation_familiale %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="fr-select-group"><label class="fr-label">Papiers d'identité en cours de validité ?</label><select class="fr-select" name="papiers_identite"><option value=""></option>{% for s in R.OUI_NON_NR %}<option {% if s == p.papiers_identite %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    </div>
+    <h3 class="fr-mt-2w">2. Contact et domiciliation</h3>
+    <div class="siao-grille">
+      <div class="fr-input-group"><label class="fr-label">Téléphone</label><input class="fr-input" name="telephone" value="{{ p.telephone }}">
+        <div class="fr-checkbox-group fr-checkbox-group--sm fr-mt-1v"><input type="checkbox" id="nr{{ p.id }}" name="tel_nr" value="1" {% if not p.telephone %}checked{% endif %}><label class="fr-label" for="nr{{ p.id }}">NR</label></div></div>
+      <div class="fr-select-group"><label class="fr-label">La personne est-elle domiciliée ?</label><select class="fr-select" name="domicilie"><option value=""></option>{% for s in R.OUI_NON_NR %}<option {% if s == p.domicilie %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="fr-input-group" style="grid-column: span 2"><label class="fr-label">Adresse de domiciliation</label><input class="fr-input" name="adresse_domiciliation" value="{{ p.adresse_domiciliation }}"></div>
+    </div>
+    <div class="siao-enregistrer"><a class="fr-btn fr-btn--secondary" href="/menages/{{ m.id }}?onglet=identite">Annuler</a><button class="fr-btn" type="submit">Valider</button></div>
+  </form>
+  {% else %}
+  <div style="display:flex;justify-content:space-between"><h3>{{ p.nom }} {{ p.prenom }} <span class="fr-text--sm siao-muted">— {{ p.id }}</span></h3>
+    <a class="fr-link fr-icon-edit-fill fr-link--icon-right" href="/menages/{{ m.id }}?onglet=identite&modifier={{ p.id }}#p{{ p.id }}">Modifier</a></div>
+  <dl class="siao-lecture siao-grille">
+    <div><dt>Nom de naissance</dt><dd>{{ p.nom }}</dd></div>
+    <div><dt>Prénom</dt><dd>{{ p.prenom }}</dd></div>
+    <div><dt>Nom d'usage</dt><dd>{{ p.nom_usage or '—' }}</dd></div>
+    <div><dt>Sexe déclaré</dt><dd>{{ p.sexe }}</dd></div>
+    <div><dt>Date de naissance</dt><dd>{{ p.date_naissance|d }}</dd></div>
+    <div><dt>Âge</dt><dd>{{ p.age }} ans</dd></div>
+    <div><dt>Situation</dt><dd>{{ p.situation_familiale }}</dd></div>
+    <div><dt>Papiers d'identité en cours de validité ?</dt><dd>{{ p.papiers_identite or 'Non renseigné' }}</dd></div>
+    <div><dt>Téléphone</dt><dd>{{ p.telephone or 'Non renseigné' }}</dd></div>
+    <div><dt>Domiciliée ?</dt><dd>{{ p.domicilie or 'Non renseigné' }}</dd></div>
+    <div><dt>Adresse de domiciliation</dt><dd>{{ p.adresse_domiciliation or '—' }}</dd></div>
+  </dl>
+  {% endif %}
+</div>
+{% endfor %}
+
+{# ======================================================== Onglet Situation #}
+{% elif onglet == 'situation' %}
+<h2 class="fr-h3">Situation du ménage</h2>
+<p class="fr-text--sm">Les tiroirs « Précarité liée au logement » et « Situation médico-sociale » correspondent à l'évaluation flash. Les autres tiroirs (démarches d'accès au logement, activité professionnelle, situation budgétaire, pièces justificatives) ne sont pas reproduits dans cette version.</p>
+{% for p in m.personnes %}
+<details class="siao-acc" {% if loop.first %}open{% endif %}>
+  <summary><span class="siao-acc__titre"><b>{{ p.nom }} {{ p.prenom }}</b> — {{ p.age }} ans</span></summary>
+  <form method="post" action="/personnes/{{ p.id }}/situation" class="siao-acc__corps">
+    <h3 class="fr-h6">Situation résidentielle des personnes</h3>
+    <div class="siao-grille">
+      <div class="fr-select-group"><label class="fr-label">Durée d'errance</label><select class="fr-select" name="duree_errance"><option value="">Non renseigné</option>{% for s in R.DUREES_ERRANCE %}<option {% if s == p.duree_errance %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+      <div class="fr-input-group"><label class="fr-label">Situation résidentielle actuelle</label><input class="fr-input" name="situation_residentielle" value="{{ p.situation.get('situation_residentielle', '') }}" placeholder="ex. : sans abri, hébergé chez un tiers…"></div>
+    </div>
+    <h3 class="fr-h6 fr-mt-2w">Précarité liée au logement</h3>
+    <div class="siao-grille">
+      {% for k, lib in [('sans_solution', 'Sans solution pour la nuit'), ('premiere_demande', 'Première demande au 115')] %}
+      <div><span class="fr-label">{{ lib }}</span><div class="siao-seg siao-seg--sm fr-mt-1v">{% for v in R.OUI_NON_NR %}<input type="radio" id="{{ k }}{{ p.id }}{{ v }}" name="{{ k }}" value="{{ v }}" {% if p.situation.get(k) == v %}checked{% endif %}><label for="{{ k }}{{ p.id }}{{ v }}">{{ v }}</label>{% endfor %}</div></div>
+      {% endfor %}
+    </div>
+    <h3 class="fr-h6 fr-mt-2w">Situation médico-sociale</h3>
+    <div class="siao-grille">
+      {% for k, lib, val in [('victime_violences', 'Victime de violences', p.victime_violences), ('pmr', 'Personne à mobilité réduite', p.pmr), ('probleme_sante', 'Problème de santé', none), ('enceinte', 'Grossesse en cours', p.enceinte)] %}
+      {% if k != 'enceinte' or p.sexe == 'Femme' %}
+      {% set courant = p.situation.get(k) or ('Oui' if val else ('Non' if val == false else '')) %}
+      <div><span class="fr-label">{{ lib }}</span><div class="siao-seg siao-seg--sm fr-mt-1v">{% for v in R.OUI_NON_NR %}<input type="radio" id="{{ k }}{{ p.id }}{{ v }}" name="{{ k }}" value="{{ v }}" {% if courant == v %}checked{% endif %}><label for="{{ k }}{{ p.id }}{{ v }}">{{ v }}</label>{% endfor %}</div></div>
+      {% endif %}
+      {% endfor %}
+      {% if p.sexe == 'Femme' %}<div class="fr-input-group"><label class="fr-label">Date de fin du terme</label><input class="fr-input" type="date" name="date_terme" value="{{ p.date_terme|iso }}"></div>{% endif %}
+    </div>
+    <div class="siao-enregistrer"><button class="fr-btn" type="submit">Enregistrer</button></div>
+  </form>
+</details>
+{% endfor %}
+
+{# ======================================================== Onglet Notes #}
+{% elif onglet == 'notes' %}
+<h2 class="fr-h3">Notes</h2>
+<form method="post" action="/menages/{{ m.id }}/notes" class="siao-carte">
+  <div class="fr-input-group">
+    <label class="fr-label" for="texte">Nouvelle note</label>
+    <textarea class="fr-input" id="texte" name="texte" rows="3" maxlength="2000"></textarea>
+    <p class="siao-rgpd fr-mt-1v">Les personnes disposent d'un droit d'accès aux informations contenues dans cette zone de texte. Les informations que vous y inscrivez doivent être PERTINENTES au regard du contexte. Elles ne doivent pas comporter d'appréciations subjectives, ni faire apparaître, directement ou indirectement, les origines raciales, les opinions politiques, philosophiques ou religieuses, les appartenances syndicales ou les mœurs des personnes.</p>
+  </div>
+  <div class="fr-checkbox-group"><input type="checkbox" id="ep" name="epinglee" value="1"><label class="fr-label" for="ep">Épingler la note</label></div>
+  <div class="siao-enregistrer"><button class="fr-btn" type="submit">Ajouter la note</button></div>
+</form>
+{% for n in m.notes|sort(attribute='epinglee', reverse=true) %}
+<div class="siao-note {% if n.epinglee %}siao-note--epinglee{% endif %}">
+  <div class="fr-text--sm fr-mb-1v"><b>{{ n.auteur }}</b> ({{ n.profil }}) — {{ n.date|dt }} {% if n.epinglee %}📌{% endif %}
+    <form method="post" action="/notes/{{ n.id }}/epingler" class="siao-inline"><button class="fr-link fr-text--sm" type="submit" style="margin-left:1rem">{{ 'Désépingler' if n.epinglee else 'Épingler' }}</button></form></div>
+  <div style="white-space:pre-wrap">{{ n.texte }}</div>
+</div>
+{% else %}<p>Aucune note.</p>{% endfor %}
+
+{# ======================================================== Onglet Suivi des modifications #}
+{% elif onglet == 'suivi' %}
+<h2 class="fr-h3">Suivi des modifications</h2>
+<div class="siao-table-wrap"><table class="siao-table">
+  <thead><tr><th>Date</th><th>Utilisateur</th><th>Profil</th><th>Action</th><th>Détail</th></tr></thead>
+  <tbody>{% for t in traces %}<tr><td>{{ t.date|dt }}</td><td>{{ t.utilisateur }}</td><td>{{ t.profil }}</td><td>{{ t.action }}</td><td>{{ t.detail }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+<div class="siao-modal" id="modal-retirer"><div class="siao-modal__box siao-modal__box--sm">
+  <button type="button" class="fr-btn--close fr-btn" data-close>Fermer</button>
+  <form method="post" action="/menages/{{ m.id }}/retirer">
+    <h1 class="fr-h4">Retirer des personnes du ménage</h1>
+    <p class="fr-text--sm">Retirer une personne la déplace dans un nouveau ménage. Une personne ne peut être retirée que si elle ne partage plus de demande active avec d'autres personnes du ménage.</p>
+    {% for p in m.personnes %}<div class="fr-checkbox-group"><input type="checkbox" id="ret{{ p.id }}" name="personnes" value="{{ p.id }}"><label class="fr-label" for="ret{{ p.id }}">{{ p.nom }} {{ p.prenom }}</label></div>{% endfor %}
+    <div class="siao-modal__footer"><button type="button" class="fr-btn fr-btn--secondary" data-close>Annuler</button><button class="fr-btn" type="submit">Valider</button></div>
+  </form>
+</div></div>
+<div class="siao-modal" id="modal-deces"><div class="siao-modal__box siao-modal__box--sm">
+  <button type="button" class="fr-btn--close fr-btn" data-close>Fermer</button>
+  <form method="post" action="/menages/{{ m.id }}/deces">
+    <h1 class="fr-h4">Gérer les décès</h1>
+    <div class="fr-select-group"><label class="fr-label" for="dp">Personne</label><select class="fr-select" id="dp" name="personne_id">{% for p in m.personnes %}<option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }}{% if p.decede %} (décès déclaré){% endif %}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label" for="dd">Date du décès</label><input class="fr-input" type="date" id="dd" name="date_deces"></div>
+    <div class="siao-modal__footer"><button class="fr-btn fr-btn--secondary" type="submit" name="annuler" value="1">Annuler un décès</button><button class="fr-btn" type="submit">Déclarer le décès</button></div>
+  </form>
+</div></div>
+{% endblock %}

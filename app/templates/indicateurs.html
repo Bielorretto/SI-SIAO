@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titre %}Indicateurs{% endblock %}
+{% block contenu %}
+<h1 class="fr-h2">Indicateurs — volet 115</h1>
+<form method="get" class="fr-grid-row fr-grid-row--gutters fr-mb-3w" style="align-items:flex-end">
+  <div class="fr-col-auto fr-input-group"><label class="fr-label">Du</label><input class="fr-input" type="date" name="debut" value="{{ debut|iso }}"></div>
+  <div class="fr-col-auto fr-input-group"><label class="fr-label">Au</label><input class="fr-input" type="date" name="fin" value="{{ fin|iso }}"></div>
+  <div class="fr-col-auto fr-mb-3v"><button class="fr-btn">Afficher</button></div>
+</form>
+<div class="siao-kpis">
+  <div class="siao-kpi k1"><b>{{ nb_appels }}</b><span>Appels<br>reçus</span></div>
+  <div class="siao-kpi k2"><b>{{ nb_demandes }}</b><span>Demandes<br>créées</span></div>
+  <div class="siao-kpi k3"><b>{{ nb_pourvues }}</b><span>Demandes<br>pourvues</span></div>
+  <div class="siao-kpi k4"><b>{{ nb_demandes - nb_pourvues }}</b><span>Demandes non<br>pourvues</span></div>
+  <div class="siao-kpi k5"><b>{{ nb_personnes }}</b><span>Personnes<br>concernées</span></div>
+</div>
+<div class="fr-grid-row fr-grid-row--gutters fr-mt-2w">
+  <div class="fr-col-12 fr-col-md-5"><h2 class="fr-h5">Demandes par statut</h2>
+    <table class="siao-table"><thead><tr><th>Statut</th><th>Nombre</th></tr></thead><tbody>{% for s, n in par_statut %}<tr><td>{{ s }}</td><td>{{ n }}</td></tr>{% else %}<tr><td class="vide" colspan="2">Aucune demande</td></tr>{% endfor %}</tbody></table></div>
+  <div class="fr-col-12 fr-col-md-7"><h2 class="fr-h5">Motifs des réponses négatives (par personne)</h2>
+    <table class="siao-table"><thead><tr><th>Motif</th><th>Nombre</th></tr></thead><tbody>{% for s, n in motifs %}<tr><td>{{ s }}</td><td>{{ n }}</td></tr>{% else %}<tr><td class="vide" colspan="2">Aucune réponse négative</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<h2 class="fr-h5 fr-mt-4w">Extractions</h2>
+<p><a class="fr-btn fr-btn--secondary fr-icon-file-download-line fr-btn--icon-left" href="/extraction/demandes-115">Extraction brute des demandes 115 (Excel)</a></p>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block titre %}Rechercher une personne{% endblock %}
+{% block contenu %}
+<h1 class="fr-h1" style="text-align:center">Rechercher une personne</h1>
+{% if ajout_menage %}
+<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Ajout d'une personne au ménage <b>{{ ajout_menage }}</b> : recherchez-la, ou créez-la si elle est inconnue du SI SIAO. <a href="/menages/{{ ajout_menage }}">Retour au ménage</a></p></div>
+{% elif appel and not appel.menage_id %}
+<div class="fr-alert fr-alert--info fr-alert--sm fr-mb-2w"><p>Appel en cours : recherchez la personne, ou créez-la si elle est inconnue du SI SIAO.</p></div>
+{% endif %}
+<p class="fr-text--sm">Les champs indiqués par une <span class="siao-requis">*</span> sont obligatoires pour la création d'une nouvelle personne</p>
+
+<form method="get" action="/personnes" id="form-recherche">
+  <input type="hidden" name="ajout_menage" value="{{ ajout_menage }}">
+  <div class="siao-recherche-grid">
+    <div class="fr-input-group"><label class="fr-label" for="nom">Nom <span class="fr-icon-question-fill fr-icon--sm" title="Nom de naissance" aria-hidden="true"></span> <span class="siao-requis">*</span></label>
+      <input class="fr-input" id="nom" name="nom" value="{{ f.nom }}" autocomplete="off"></div>
+    <div class="fr-input-group"><label class="fr-label" for="nom_usage">Nom d’usage <span class="fr-icon-question-fill fr-icon--sm" title="Nom marital, par exemple" aria-hidden="true"></span></label>
+      <input class="fr-input" id="nom_usage" name="nom_usage" value="{{ f.nom_usage }}" autocomplete="off"></div>
+    <div class="fr-input-group"><label class="fr-label" for="prenom">Prénom <span class="fr-icon-question-fill fr-icon--sm" title="Premier prénom" aria-hidden="true"></span> <span class="siao-requis">*</span></label>
+      <input class="fr-input" id="prenom" name="prenom" value="{{ f.prenom }}" autocomplete="off"></div>
+    <div class="fr-input-group"><span class="fr-label">Genre <span class="siao-requis">*</span></span>
+      <div class="siao-genre">
+        <input type="radio" id="g-h" name="genre" value="Homme" {% if f.genre == 'Homme' %}checked{% endif %}><label for="g-h" title="Homme">♂</label>
+        <input type="radio" id="g-f" name="genre" value="Femme" {% if f.genre == 'Femme' %}checked{% endif %}><label for="g-f" title="Femme">♀</label>
+      </div></div>
+    <div class="fr-input-group"><label class="fr-label" for="date_naissance">Date de naissance <span class="siao-requis">*</span></label>
+      <input class="fr-input" type="date" id="date_naissance" name="date_naissance" value="{{ f.date_naissance }}">
+      <input class="fr-input fr-mt-1v" type="number" id="annee_seule" placeholder="ou année seule" min="1900" max="2100" title="Si vous ne connaissez que l'année de naissance"></div>
+    <div class="fr-select-group"><label class="fr-label" for="territoire">Territoire</label>
+      <select class="fr-select" id="territoire" name="territoire"><option value="">Territoires</option><option>{{ user.territoire.nom }}</option></select></div>
+    <div class="fr-input-group"><label class="fr-label" for="telephone">Téléphone <span class="siao-requis">*</span></label>
+      <input class="fr-input" id="telephone" name="telephone" value="{{ f.telephone }}" inputmode="tel">
+      <div class="fr-checkbox-group fr-checkbox-group--sm fr-mt-1v"><input type="checkbox" id="tel_nr" name="tel_nr" value="1" {% if f.tel_nr %}checked{% endif %}><label class="fr-label" for="tel_nr">Non Renseigné</label></div></div>
+  </div>
+
+  <div class="siao-check-row">
+    {% for k, lib in [('phonetique', 'Recherche phonétique'), ('pmr', 'Personne à mobilité réduite'), ('enceinte', 'Femmes enceintes'), ('note_epinglee', 'Note épinglée pour la personne')] %}
+    <div class="fr-checkbox-group"><input type="checkbox" id="{{ k }}" name="{{ k }}" value="1" {% if f[k] %}checked{% endif %}><label class="fr-label" for="{{ k }}">{{ lib }}</label></div>
+    {% endfor %}
+  </div>
+
+  <div class="siao-recherche-grid2">
+    <div class="fr-input-group"><label class="fr-label" for="age">Filtre sur l'âge</label><input class="fr-input" id="age" name="age" type="number" min="0" placeholder="Sélectionner un âge" value="{{ f.age }}"></div>
+    <div class="fr-select-group"><label class="fr-label" for="situation">Situation de la personne</label>
+      <select class="fr-select" id="situation" name="situation"><option value="">Situations</option>{% for s in R.SITUATIONS_FAMILIALES %}<option {% if f.situation == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="fr-select-group"><label class="fr-label" for="typologie">Typologie du ménage</label>
+      <select class="fr-select" id="typologie" name="typologie"><option value="">Typologie du ménage</option>{% for s in R.TYPOLOGIES_MENAGE %}<option {% if f.typologie == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label" for="id_personne">Par identifiant de personne</label><input class="fr-input" id="id_personne" name="id_personne" placeholder="Entrer un ID" value="{{ f.id_personne }}"></div>
+    <div class="fr-input-group"><label class="fr-label" for="id_menage">Par identifiant de ménage</label><input class="fr-input" id="id_menage" name="id_menage" placeholder="Entrer un ID" value="{{ f.id_menage }}"></div>
+    <div class="fr-input-group"><label class="fr-label" for="cle_delta">Par clé famille (DELTA)</label><input class="fr-input" id="cle_delta" name="cle_delta" placeholder="Entrer un ID" value="{{ f.cle_delta }}" disabled title="Delta : Île-de-France uniquement"></div>
+  </div>
+
+  <div class="siao-boutons-recherche">
+    <a class="fr-btn fr-btn--secondary" href="/personnes{% if ajout_menage %}?ajout_menage={{ ajout_menage }}{% endif %}">RAZ</a>
+    <button type="button" class="fr-btn fr-btn--tertiary-no-outline fr-icon-file-download-line fr-btn--icon-left" disabled>Export excel</button>
+    <button type="submit" class="fr-btn fr-btn--tertiary-no-outline fr-icon-user-add-line fr-btn--icon-left" id="btn-creer" formmethod="post" formaction="/personnes/creer" disabled>Créer une nouvelle personne</button>
+    <button type="submit" class="fr-btn" name="rechercher" value="1">Rechercher</button>
+  </div>
+  <input type="hidden" name="annee_seule" id="annee_seule_h">
+</form>
+
+{% if cherche %}
+  {% if resultats %}
+  <h2 class="fr-h4 fr-mt-4w">{{ resultats|length }} résultat(s)</h2>
+  <div class="siao-table-wrap">
+  <table class="siao-table">
+    <thead><tr><th>Nom</th><th>Nom d'usage</th><th>Prénom</th><th>Genre</th><th>Date de naissance</th><th>Âge</th><th>Téléphone</th><th>ID personne</th><th>ID ménage</th><th>Typologie du ménage</th><th></th></tr></thead>
+    <tbody>
+    {% for p in resultats %}
+      <tr onclick="var n=this.nextElementSibling;n.hidden=!n.hidden" style="cursor:pointer">
+        <td><b>{{ p.nom }}</b>{% if p.decede %} (décédé·e){% endif %}</td><td>{{ p.nom_usage }}</td><td>{{ p.prenom }}</td><td>{{ p.sexe }}</td>
+        <td>{% if p.annee_naissance_seule %}{{ p.date_naissance.year }}{% else %}{{ p.date_naissance|d }}{% endif %}</td><td>{{ p.age if p.age is not none }}</td>
+        <td>{{ p.telephone or 'Non renseigné' }}</td><td>{{ p.id }}</td><td>{{ p.menage_id }}</td><td>{{ p.menage.typologie }}</td>
+        <td style="white-space:nowrap">
+          {% if ajout_menage %}
+          <form method="post" action="/menages/{{ ajout_menage }}/ajouter" class="siao-inline"><input type="hidden" name="personne_id" value="{{ p.id }}"><button class="siao-btn siao-btn--outline" type="submit">Ajouter au ménage</button></form>
+          {% else %}
+          <a class="siao-lien-dossier" href="/menages/{{ p.menage_id }}" title="Ouvrir le dossier"><span class="fr-icon-folder-2-fill fr-icon--sm" aria-hidden="true"></span></a>
+          {% endif %}
+        </td>
+      </tr>
+      <tr hidden><td colspan="11" style="background:#f4f4f4">
+        {% set ds = p.menage.demandes|selectattr('enregistree')|list %}
+        {% if ds %}<b>Demandes du ménage :</b>
+        <ul class="fr-mb-0">{% for d in ds %}<li><a href="/demandes/{{ d.id }}">Demande 115 N° {{ d.id }}</a> du {{ d.cree_le|d }} — {{ d.statut }} — département {{ d.territoire.code }}</li>{% endfor %}</ul>
+        {% else %}Aucune demande pour ce ménage.{% endif %}
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <h2 class="fr-h2 fr-mt-6w" style="text-align:center">Pas de résultat</h2>
+  {% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var f = document.getElementById('form-recherche'), b = document.getElementById('btn-creer');
+  var annee = document.getElementById('annee_seule'), anneeH = document.getElementById('annee_seule_h');
+  function maj() {
+    var ok = f.nom.value.trim() && f.prenom.value.trim() && f.querySelector('input[name=genre]:checked') &&
+             (f.date_naissance.value || annee.value) && (f.telephone.value.trim() || f.tel_nr.checked);
+    // Création obligatoirement précédée d'une recherche (éviter les doublons)
+    b.disabled = !(ok && {{ 'true' if cherche else 'false' }});
+    anneeH.value = f.date_naissance.value ? '' : annee.value;
+  }
+  f.addEventListener('input', maj); f.addEventListener('change', maj); maj();
+  b.title = 'Disponible après une recherche, une fois les champs obligatoires remplis';
+})();
+</script>
+{% endblock %}

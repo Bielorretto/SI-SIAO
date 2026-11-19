@@ -1,0 +1,185 @@
+/* Copie de test du SI SIAO — styles complémentaires au DSFR.
+   L'en-tête bleu clair reprend celui de l'environnement de formation officiel :
+   il distingue visuellement cette copie du SI SIAO de production (en-tête blanc). */
+
+:root {
+  --siao-bleu: #000091;
+  --siao-bleu-fonce: #1b1b8f;
+  --siao-bleu-clair: #c5cdf9;
+  --siao-bleu-pale: #e3e3fd;
+  --siao-gris: #f6f6f6;
+  --siao-gris-bord: #dddddd;
+  --siao-texte-gris: #666;
+  --siao-jaune: #fff6c7;
+}
+
+body { background: #fff; }
+[hidden] { display: none !important; }
+
+/* ---------- en-tête (environnement de test) ---------- */
+.siao-header .fr-header__body, .siao-header .fr-header__menu { background: var(--siao-bleu-clair); }
+.siao-header .fr-header__menu { box-shadow: inset 0 1px 0 rgba(0,0,0,.06); }
+.siao-header .fr-header__service-title { font-size: 1.25rem; }
+.siao-user { cursor: default; }
+.siao-profil-row { display: flex; align-items: center; gap: 1.25rem; justify-content: flex-end; margin-top: .5rem; }
+.siao-profil .fr-select { min-width: 18rem; background-color: #fff; margin: 0; }
+.siao-toggle { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.05rem; }
+.siao-switch { width: 2.5rem; height: 1.5rem; border-radius: 1rem; background: var(--siao-bleu); position: relative; opacity: .9; }
+.siao-switch span { position: absolute; left: .2rem; top: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; }
+.siao-muted { color: #777; }
+
+/* ---------- bandeau bleuté de raccourcis 115 ---------- */
+.siao-bandeau-appel { background: #e8e8e8; border-bottom: 1px solid var(--siao-gris-bord); }
+.siao-bandeau-inner { display: flex; align-items: center; gap: .6rem; padding-top: .5rem; padding-bottom: .5rem; }
+.siao-appel-encours { font-size: .9rem; margin-left: .25rem; }
+.siao-cycle { font-size: .8rem; color: var(--siao-texte-gris); margin-left: .5rem; }
+.siao-raccrocher { margin-left: auto; background: var(--siao-bleu); color: #fff; border: 0; width: 2.25rem; height: 2.25rem; cursor: pointer; }
+.siao-raccrocher:hover { background: var(--siao-bleu-fonce); }
+.siao-inline { display: inline; }
+
+.siao-notice-test { font-size: .78rem; color: #6a6a6a; background: #fafafa; border: 1px dashed #ccc; padding: .25rem .75rem; margin-bottom: 1.25rem; }
+
+/* ---------- boutons « historiques » du SI SIAO (bloc Réponse, bandeau) ---------- */
+.siao-btn {
+  display: inline-flex; align-items: center; gap: .35rem;
+  background: #fff; color: #333; border: 1px solid #c8c8c8; padding: .35rem .8rem;
+  font-size: .875rem; line-height: 1.4; cursor: pointer; border-radius: 0;
+}
+.siao-btn:hover { background: #f0f0f0; }
+.siao-btn--primary { background: var(--siao-bleu); color: #fff; border-color: var(--siao-bleu); font-weight: 600; }
+.siao-btn--primary:hover { background: var(--siao-bleu-fonce); }
+.siao-btn--outline { background: #fff; color: var(--siao-bleu); border-color: var(--siao-bleu); font-weight: 500; }
+.siao-btn--outline:hover { background: var(--siao-bleu-pale); }
+.siao-btn--disabled, .siao-btn:disabled { background: #e5e5e5; color: #9a9a9a; border-color: #e5e5e5; cursor: not-allowed; }
+.siao-btn--ghost:disabled { background: #fff; border-color: #e5e5e5; color: #a5a5a5; }
+.siao-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+
+/* sélecteur segmenté (Usager / Tiers / Maraude, Oui / Non, 115 / Usager) */
+.siao-seg { display: inline-flex; border: 1px solid #c8c8c8; }
+.siao-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.siao-seg label { padding: .45rem 1rem; cursor: pointer; border-right: 1px solid #c8c8c8; background: #fff; margin: 0; font-size: .95rem; }
+.siao-seg label:last-of-type { border-right: 0; }
+.siao-seg input:checked + label { background: var(--siao-bleu); color: #fff; font-weight: 600; }
+.siao-seg input:disabled + label { cursor: not-allowed; opacity: .7; }
+.siao-seg--gris input:checked + label { background: #777; }
+.siao-seg--sm label { padding: .25rem .7rem; font-size: .85rem; }
+
+/* ---------- accordéons (tableaux de bord, demande) ---------- */
+.siao-acc { border: 1px solid var(--siao-gris-bord); margin-bottom: .5rem; background: #fff; }
+.siao-acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; font-size: 1rem; }
+.siao-acc > summary::-webkit-details-marker { display: none; }
+.siao-acc > summary::before { content: "›"; font-size: 1.4rem; margin-right: .75rem; line-height: 1; transition: transform .15s; }
+.siao-acc[open] > summary::before { transform: rotate(90deg); }
+.siao-acc > summary .siao-acc__titre { flex: 1; }
+.siao-acc--plein > summary { background: var(--siao-bleu); color: #fff; }
+.siao-acc--gris > summary { background: #f2f2f2; padding: .55rem 1rem; }
+.siao-acc__corps { padding: .75rem 1rem 1rem; }
+.siao-groupe-titre { font-size: .8rem; font-weight: 700; margin: 1.25rem 0 .5rem; }
+.siao-excel { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; background: #1f9d55; color: #fff !important; margin-bottom: .5rem; background-image: none; }
+.siao-excel:hover { background: #17834a; }
+
+/* ---------- tableaux ---------- */
+.siao-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.siao-table th { text-align: left; font-weight: 500; padding: .5rem .6rem; border-bottom: 2px solid #333; background: #f6f6f6; vertical-align: bottom; }
+.siao-table td { padding: .5rem .6rem; border-bottom: 1px solid #eee; vertical-align: middle; }
+.siao-table tbody tr:nth-child(even) { background: #f9f9f9; }
+.siao-table tr[data-href] { cursor: pointer; }
+.siao-table tr[data-href]:hover { background: var(--siao-bleu-pale); }
+.siao-table .vide { color: var(--siao-texte-gris); text-align: center; padding: 1rem; }
+.siao-table input, .siao-table select { font-size: .85rem; }
+.siao-table .fr-input, .siao-table .fr-select { padding: .35rem .5rem; margin: 0; }
+.siao-form-grid > div { min-width: 0; }
+.siao-table-wrap { overflow-x: auto; }
+.siao-jaune { background: var(--siao-jaune) !important; }
+.siao-gris-ligne { color: #999; }
+
+/* ---------- messages d'accueil ---------- */
+.siao-messages { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.siao-message { border-top: 4px solid var(--siao-bleu); padding: .75rem .5rem; font-size: .9rem; }
+.siao-message__date { font-style: italic; color: var(--siao-texte-gris); font-size: .85rem; }
+.siao-message__auteur { text-align: right; font-size: .85rem; margin-top: .5rem; }
+
+/* ---------- fiche ménage ---------- */
+.siao-menage-entete { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+.siao-menage-entete h1 { color: var(--siao-bleu); margin-bottom: .25rem; }
+.siao-menage-entete h1 a { background-image: none; color: inherit; }
+.siao-menage-sous { font-weight: 700; font-size: 1.15rem; color: var(--siao-bleu); }
+.siao-badge { display: inline-block; background: var(--siao-bleu-pale); color: var(--siao-bleu); font-size: .75rem; padding: .1rem .5rem; border-radius: 1rem; font-weight: 500; vertical-align: middle; }
+.siao-entete-droite { text-align: right; }
+.siao-entete-droite .siao-actions { justify-content: flex-end; margin: 0 0 .5rem; }
+.siao-maj { font-size: .8rem; color: #444; }
+.siao-onglets { display: flex; gap: .4rem; margin: 1.5rem 0 1.5rem; border-bottom: 1px solid #ddd; }
+.siao-onglets a { flex: 1; text-align: center; background: var(--siao-bleu-pale); padding: .75rem .5rem; font-weight: 700; font-size: .85rem; color: #222; background-image: none; }
+.siao-onglets a[aria-current] { background: #fff; color: var(--siao-bleu); border-top: 2px solid #222; }
+.siao-vignettes { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1rem 0; }
+.siao-vignette { width: 17rem; box-shadow: 0 2px 6px rgba(0,0,0,.18); border-radius: 4px; padding: 1rem 1.25rem; font-size: .9rem; color: #444; }
+.siao-vignette b { color: #111; letter-spacing: .02em; }
+.siao-vignette .ident { padding-left: 1.6rem; }
+.siao-vignette .picto { margin-top: .5rem; color: #555; display: flex; gap: .75rem; }
+.siao-vignette--decede { opacity: .55; }
+.siao-kpis { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.siao-kpi { display: flex; align-items: center; gap: .75rem; min-width: 11rem; }
+.siao-kpi b { font-size: 1.9rem; color: var(--siao-bleu); padding: .6rem 1rem; }
+.siao-kpi span { font-size: .85rem; font-weight: 500; }
+.k1 b { background: #e3e3fd; } .k2 b { background: #e8fbe9; } .k3 b { background: #c3fad5; } .k4 b { background: #eee; } .k5 b { background: #fef4f4; }
+.siao-carte { border: 1px solid #e5e5e5; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+.siao-carte h3 { font-size: 1.05rem; }
+.siao-lecture dt { font-size: .8rem; color: var(--siao-texte-gris); }
+.siao-lecture dd { margin: 0 0 .6rem; }
+.siao-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1.5rem; }
+.siao-note { border-left: 3px solid var(--siao-bleu); padding: .5rem 1rem; margin-bottom: .75rem; background: #fafafa; }
+.siao-note--epinglee { border-left-color: #e1000f; background: #fff8f8; }
+
+/* ---------- demande 115 ---------- */
+.siao-synthese dt { font-weight: 500; font-size: .8rem; color: #555; }
+.siao-synthese dd { margin: 0 0 .5rem; font-size: .95rem; }
+.siao-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
+.siao-form-grid .fr-input, .siao-form-grid .fr-select { max-width: 100%; }
+.siao-requis { color: #ce0500; }
+.siao-compteur { font-size: .75rem; color: #555; }
+.siao-panneau { background: #f4f4f4; padding: 1rem; margin: .5rem 0 1rem; }
+.siao-panneau[hidden] { display: none; }
+.siao-rgpd { font-size: .75rem; color: #666; }
+.siao-enregistrer { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.siao-renouv button { width: 2rem; height: 2rem; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; font-size: 1rem; line-height: 1; }
+.siao-renouv button[aria-pressed="true"] { background: var(--siao-bleu); color: #fff; border-color: var(--siao-bleu); }
+.siao-renouv input { width: 3rem; }
+.siao-small-input { width: 5.5rem; }
+
+/* ---------- fenêtres modales ---------- */
+.siao-modal { position: fixed; inset: 0; background: rgba(22,22,22,.64); display: none; z-index: 1000; overflow-y: auto; padding: 2rem 1rem; }
+.siao-modal.ouvert { display: block; }
+.siao-modal__box { background: #fff; max-width: 48rem; margin: 0 auto; padding: 2rem; position: relative; }
+.siao-modal__box--sm { max-width: 30rem; }
+.siao-modal__box--lg { max-width: 62rem; }
+.siao-modal__box > .fr-btn--close, .siao-modal__close-form .fr-btn--close { position: absolute; top: .75rem; right: .75rem; }
+.siao-modal__footer { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; }
+.siao-filtres { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 2.5rem; }
+.siao-filtres .fr-label { font-size: .85rem; }
+.siao-filtres .fr-select, .siao-filtres .fr-input { font-size: .85rem; padding-top: .35rem; padding-bottom: .35rem; }
+.siao-pictofiltre { display: flex; align-items: center; gap: .5rem; }
+.siao-pictofiltre > span { border: 1px solid #c8c8c8; padding: .25rem .45rem; }
+.siao-selection { border: 1px solid #ddd; margin-top: 1.5rem; }
+.siao-selection h3 { background: #f2f2f2; font-size: 1rem; padding: .6rem 1rem; margin: 0; }
+.siao-selection div { padding: .75rem 1rem; font-size: .9rem; }
+
+/* ---------- recherche ---------- */
+.siao-recherche-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .5rem 1rem; align-items: end; }
+.siao-recherche-grid2 { display: grid; grid-template-columns: 1fr 1.2fr 1.4fr 1.2fr 1.2fr 1.2fr; gap: .5rem 1rem; align-items: end; }
+.siao-genre { display: flex; }
+.siao-genre input { position: absolute; opacity: 0; }
+.siao-genre label { border: 1px solid #ccc; padding: .5rem .7rem; cursor: pointer; margin: 0; }
+.siao-genre input:checked + label { background: var(--siao-bleu); color: #fff; }
+.siao-check-row { display: flex; flex-wrap: wrap; gap: 2rem; margin: 1.25rem 0; }
+.siao-boutons-recherche { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.25rem; align-items: center; }
+.siao-lien-dossier { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; background: var(--siao-bleu); color: #fff !important; background-image: none; }
+
+@media (max-width: 62em) {
+  .siao-form-grid, .siao-filtres { grid-template-columns: 1fr; }
+  .siao-recherche-grid, .siao-recherche-grid2 { grid-template-columns: 1fr 1fr; }
+  .siao-onglets { flex-wrap: wrap; }
+}
+
+@media print {
+  .siao-header, .siao-bandeau-appel, .siao-notice-test, .no-print { display: none !important; }
+}

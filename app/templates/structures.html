@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titre %}Gérer les structures{% endblock %}
+{% block contenu %}
+<h1 class="fr-h2">Gérer les structures</h1>
+<form method="get" class="siao-carte" oninput="clearTimeout(this.t);var f=this;this.t=setTimeout(function(){f.submit()},500)" onchange="this.submit()">
+  <div class="siao-grille">
+    <div class="fr-input-group"><label class="fr-label">Nom de la structure</label><input class="fr-input" name="nom" value="{{ q.get('nom', '') }}"></div>
+    <div class="fr-select-group"><label class="fr-label">Type de structure</label><select class="fr-select" name="type_structure"><option value="">Tous</option><option {% if q.get('type_structure') == '115' %}selected{% endif %}>115</option><option disabled>Insertion</option></select></div>
+    <div class="fr-select-group"><label class="fr-label">Dispositif</label><select class="fr-select" name="dispositif"><option value="">Tous</option>{% for x in R.DISPOSITIFS_115 %}<option {% if q.get('dispositif') == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label">Ville</label><input class="fr-input" name="ville" value="{{ q.get('ville', '') }}"></div>
+  </div>
+  <input type="hidden" name="masquer_inactifs" value="{{ q.get('masquer_inactifs', '') }}">
+  <div class="siao-boutons-recherche">
+    <a class="fr-btn fr-btn--secondary" href="/structures">RAZ</a>
+    <a class="fr-btn fr-btn--tertiary" href="/structures?masquer_inactifs={{ '' if q.get('masquer_inactifs') == '1' else '1' }}">Afficher / Masquer les inactifs</a>
+  </div>
+</form>
+<div class="siao-table-wrap"><table class="siao-table">
+  <thead><tr><th>Nom</th><th>Type</th><th>Dispositif</th><th>Type d'établissement</th><th>Ville</th><th>Groupes de places</th><th>Places libres</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  {% for s in resultats %}
+  <tr onclick="var n=this.nextElementSibling;n.hidden=!n.hidden" style="cursor:pointer" class="{% if not s.actif %}siao-gris-ligne{% endif %}">
+    <td><b>{{ s.nom }}</b></td><td>{{ s.type_structure }}</td><td>{{ s.dispositif }}</td><td>{{ s.type_etablissement }}</td><td>{{ s.ville }}</td>
+    <td>{{ s.groupes|length }}</td>
+    <td>{% set libres = s.groupes|selectattr('actif')|map(attribute='places_libres')|list %}{{ 'V' if 'V' in libres else libres|sum }}</td>
+    <td>{{ 'Active' if s.actif else 'Inactive' }}</td>
+    <td><a class="siao-lien-dossier" href="/structures/{{ s.id }}" title="{{ 'Modifier' if peut(s) else 'Consulter' }}"><span class="{{ 'fr-icon-edit-fill' if peut(s) else 'fr-icon-eye-fill' }} fr-icon--sm" aria-hidden="true"></span></a></td>
+  </tr>
+  <tr hidden><td colspan="9" style="background:#f4f4f4">
+    {% for g in s.groupes %}<div class="fr-text--sm">{{ g.nom }} — {{ g.categorie }} — {{ g.places_libres }} libre(s) / {{ g.places_totales }}{% if g.immobilise %} — orientation fermée{% endif %}{% if not g.valide %} — en attente de validation{% endif %}</div>{% else %}Aucun groupe de places{% endfor %}
+  </td></tr>
+  {% else %}<tr><td class="vide" colspan="9">Aucune structure</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

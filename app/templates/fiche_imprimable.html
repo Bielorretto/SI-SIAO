@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Fiche ménage {{ m.id }}</title>
+<link rel="stylesheet" href="/static/dsfr/dsfr.min.css">
+<style>body{padding:2rem;font-size:.9rem} table{width:100%;border-collapse:collapse;margin-bottom:1rem} td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left} .no-print{margin-bottom:1rem} @media print{.no-print{display:none}}</style>
+</head><body>
+<p class="no-print"><button class="fr-btn" onclick="window.print()">Imprimer / enregistrer en PDF</button></p>
+<p><i>Environnement de test — copie non officielle du SI SIAO. Données fictives.</i></p>
+<h1 class="fr-h3">Fiche ménage — ID {{ m.id }}</h1>
+<p>Typologie : {{ m.typologie or 'Non renseignée' }} · Animaux : {{ m.animal or 'NR' }}{% for a, n in m.animaux.items() %} {{ a }} ({{ n }}){% endfor %} · Éditée le {{ maintenant|dt }} par {{ user.nom_complet }}</p>
+<h2 class="fr-h5">Membres du ménage</h2>
+<table><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Sexe</th><th>Date de naissance</th><th>Âge</th><th>Téléphone</th><th>Situation</th><th>Durée d'errance</th></tr>
+{% for p in m.personnes %}<tr><td>{{ p.id }}</td><td>{{ p.nom }}{% if p.id == m.contact_principal_id %} (contact principal){% endif %}</td><td>{{ p.prenom }}</td><td>{{ p.sexe }}</td><td>{{ p.date_naissance|d }}</td><td>{{ p.age }}</td><td>{{ p.telephone or 'NR' }}</td><td>{{ p.situation_familiale }}</td><td>{{ p.duree_errance or 'NR' }}</td></tr>{% endfor %}</table>
+<h2 class="fr-h5">Demandes 115</h2>
+<table><tr><th>N°</th><th>Date</th><th>Statut</th><th>Pourvue</th><th>Structure</th><th>Début</th><th>Fin</th></tr>
+{% for d in demandes115 %}<tr><td>{{ d.id }}</td><td>{{ d.cree_le|dt }}</td><td>{{ d.statut }}</td><td>{{ 'Oui' if d.pourvue else 'Non' }}</td><td>{{ d.structure.nom if d.structure }}</td><td>{{ d.date_debut|d }}</td><td>{{ d.date_fin|d }}</td></tr>{% else %}<tr><td colspan="7">Aucune</td></tr>{% endfor %}</table>
+</body></html>

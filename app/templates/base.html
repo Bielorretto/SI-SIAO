@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr" data-fr-scheme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titre %}Accueil{% endblock %} - Environnement de test - SI SIAO</title>
+  <link rel="stylesheet" href="/static/dsfr/dsfr.min.css">
+  <link rel="stylesheet" href="/static/dsfr/utility/icons/icons.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="icon" href="/static/dsfr/favicon/favicon.svg" type="image/svg+xml">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<header role="banner" class="fr-header siao-header">
+  <div class="fr-header__body">
+    <div class="fr-container">
+      <div class="fr-header__body-row">
+        <div class="fr-header__brand fr-enlarge-link">
+          <div class="fr-header__brand-top">
+            <div class="fr-header__logo">
+              <p class="fr-logo">République<br>Française</p>
+            </div>
+          </div>
+          <div class="fr-header__service">
+            <a href="/" title="Accueil - SI SIAO">
+              <p class="fr-header__service-title">Environnement de test - SI SIAO</p>
+            </a>
+          </div>
+        </div>
+        {% if user %}
+        <div class="fr-header__tools">
+          <div class="fr-header__tools-links">
+            <ul class="fr-btns-group">
+              <li><span class="fr-btn fr-icon-user-fill siao-user">{{ user.nom_complet }}</span></li>
+              <li><a class="fr-btn fr-icon-book-2-line" href="https://basedeconnaissances.sisiao.dihal.gouv.fr/support" target="_blank" rel="noopener">Base de connaissances</a></li>
+              <li><a class="fr-btn fr-icon-lock-line" href="/deconnexion">Déconnexion</a></li>
+            </ul>
+          </div>
+          <div class="siao-profil-row">
+            <span class="siao-toggle" title="Le volet Insertion n'est pas reproduit dans cette copie">
+              <span>115</span>
+              <span class="siao-switch"><span></span></span>
+              <span class="siao-muted">Insertion</span>
+            </span>
+            <form method="post" action="/profil" class="siao-profil">
+              <select class="fr-select" name="profil" onchange="this.form.submit()" aria-label="Profil actif">
+                {% for p in user.profils %}
+                <option value="{{ p }}" {% if p == user.profil %}selected{% endif %}>{{ R.PROFILS[p] }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% if user %}
+  <div class="fr-header__menu">
+    <div class="fr-container">
+      <div class="fr-header__menu-links" hidden></div>
+      <nav class="fr-nav" role="navigation" aria-label="Menu principal">
+        <ul class="fr-nav__list">
+          <li class="fr-nav__item"><a class="fr-nav__link" href="/" {% if onglet_nav == 'accueil' %}aria-current="page"{% endif %}>Accueil</a></li>
+          <li class="fr-nav__item">
+            <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-consultation" {% if onglet_nav == 'consultation' %}aria-current="true"{% endif %}>Consultation</button>
+            <div class="fr-collapse fr-menu" id="menu-consultation">
+              <ul class="fr-menu__list">
+                <li><a class="fr-nav__link" href="/personnes">Recherche personnes et groupes</a></li>
+                <li><a class="fr-nav__link" href="/demandes">Recherche demandes</a></li>
+              </ul>
+            </div>
+          </li>
+          <li class="fr-nav__item"><a class="fr-nav__link" href="/indicateurs" {% if onglet_nav == 'indicateurs' %}aria-current="page"{% endif %}>Indicateurs</a></li>
+          <li class="fr-nav__item">
+            <button class="fr-nav__btn" aria-expanded="false" aria-controls="menu-admin" {% if onglet_nav == 'administration' %}aria-current="true"{% endif %}>Administration</button>
+            <div class="fr-collapse fr-menu" id="menu-admin">
+              <ul class="fr-menu__list">
+                <li><a class="fr-nav__link" href="/structures">Gérer les structures</a></li>
+                <li><a class="fr-nav__link" href="/administration/cycle">Paramètres du cycle (test)</a></li>
+              </ul>
+            </div>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+  {% endif %}
+</header>
+
+{% if user and peut_appeler %}
+<div class="siao-bandeau-appel">
+  <div class="fr-container siao-bandeau-inner">
+    {% if appel %}
+      <span class="siao-btn siao-btn--disabled">Appel <span class="fr-icon-phone-fill fr-icon--sm" aria-hidden="true"></span></span>
+      <button type="button" class="siao-btn" data-modal="modal-saisie">Saisie Indirecte <span class="fr-icon-arrow-left-s-line fr-icon--sm" aria-hidden="true"></span></button>
+      <span class="siao-appel-encours">Appel : {{ appel.debut|dt }}{% if appel.saisie_indirecte %} (saisie indirecte){% endif %}</span>
+      <button type="button" class="siao-raccrocher" data-modal="modal-appel" title="Raccrocher">
+        <span class="fr-icon-phone-fill" aria-hidden="true"></span><span class="fr-sr-only">Raccrocher</span>
+      </button>
+    {% else %}
+      <form method="post" action="/appel/debut" class="siao-inline">
+        <button class="siao-btn" type="submit">Appel <span class="fr-icon-phone-fill fr-icon--sm" aria-hidden="true"></span></button>
+      </form>
+      <button type="button" class="siao-btn" data-modal="modal-saisie">Saisie Indirecte <span class="fr-icon-arrow-left-s-line fr-icon--sm" aria-hidden="true"></span></button>
+      <span class="siao-cycle">Cycle en cours depuis le {{ borne_cycle|dt }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<main role="main" id="contenu" class="{% block main_class %}fr-container fr-py-4w{% endblock %}">
+  <div class="siao-notice-test">Environnement de test — copie non officielle du SI SIAO (module 115). Données fictives uniquement.{% if horloge_decalee %} <strong>Horloge simulée : {{ maintenant|dt }}</strong>{% endif %}</div>
+  {% for f in flashes %}
+  <div class="fr-alert fr-alert--{{ f.niveau }} fr-alert--sm fr-mb-2w"><p>{{ f.texte }}</p></div>
+  {% endfor %}
+  {% block contenu %}{% endblock %}
+</main>
+
+{% if user and peut_appeler %}
+<div class="siao-modal" id="modal-appel" {% if appel_a_qualifier or qualifier %}data-open="1"{% endif %}>
+  <div class="siao-modal__box siao-modal__box--sm">
+    <form method="post" action="/appel/annuler" class="siao-modal__close-form">
+      <input type="hidden" name="retour" value="{{ request.url.path }}">
+      <button type="button" class="fr-btn--close fr-btn" data-close {% if appel_a_qualifier %}disabled title="L'appel doit être qualifié"{% endif %}>Fermer</button>
+    </form>
+    <form method="post" action="/appel/qualifier">
+      <input type="hidden" name="retour" value="{{ request.url.path }}">
+      <h1 class="fr-h4">Appel</h1>
+      <fieldset class="fr-fieldset">
+        <legend class="fr-fieldset__legend fr-text--regular">Type d'appel</legend>
+        {% for t in R.TYPES_APPEL %}
+        <div class="fr-fieldset__element"><div class="fr-radio-group">
+          <input type="radio" id="ta{{ loop.index }}" name="type_appel" value="{{ t }}" required>
+          <label class="fr-label" for="ta{{ loop.index }}">{{ t }}</label>
+        </div></div>
+        {% endfor %}
+      </fieldset>
+      <div class="fr-select-group">
+        <label class="fr-label" for="type_contact">Type de contact</label>
+        <select class="fr-select" id="type_contact" name="type_contact" required>
+          <option value="" selected disabled>Sélectionnez une option</option>
+          {% for t in R.TYPES_CONTACT %}<option>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <fieldset class="fr-fieldset">
+        <legend class="fr-fieldset__legend fr-text--regular">Motifs d'appel</legend>
+        {% for m in R.MOTIFS_APPEL %}
+        <div class="fr-fieldset__element"><div class="fr-checkbox-group">
+          <input type="checkbox" id="ma{{ loop.index }}" name="motifs" value="{{ m }}">
+          <label class="fr-label" for="ma{{ loop.index }}">{{ m }}</label>
+        </div></div>
+        {% endfor %}
+      </fieldset>
+      <div class="siao-modal__footer">
+        {% if not appel_a_qualifier %}<button type="button" class="fr-btn fr-btn--secondary" data-close>Annuler</button>{% endif %}
+        <button type="submit" class="fr-btn">Enregistrer et raccrocher</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="siao-modal" id="modal-saisie">
+  <div class="siao-modal__box siao-modal__box--sm">
+    <button type="button" class="fr-btn--close fr-btn" data-close>Fermer</button>
+    <form method="post" action="/appel/saisie-indirecte">
+      <h1 class="fr-h4">Saisie indirecte</h1>
+      <p class="fr-text--sm">Renseignez un appel en différé, dans le passé ou dans le futur. Attention aux chevauchements de dates avec d'autres demandes.</p>
+      <div class="fr-input-group">
+        <label class="fr-label" for="quand">Date et heure de l'appel</label>
+        <input class="fr-input" type="datetime-local" id="quand" name="quand" required value="{{ maintenant.strftime('%Y-%m-%dT%H:%M') }}">
+      </div>
+      <div class="siao-modal__footer">
+        <button type="button" class="fr-btn fr-btn--secondary" data-close>Annuler</button>
+        <button type="submit" class="fr-btn">Valider</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% block modals %}{% endblock %}
+<script type="module" src="/static/dsfr/dsfr.module.min.js"></script>
+<script nomodule src="/static/dsfr/dsfr.nomodule.min.js"></script>
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

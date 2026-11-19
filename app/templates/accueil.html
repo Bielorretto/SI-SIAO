@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titre %}Accueil{% endblock %}
+{% block contenu %}
+<h2 class="fr-h3">Messages à l'attention des utilisateurs</h2>
+<div class="siao-messages">
+  {% for msg in messages %}
+  <div class="siao-message">
+    <div class="siao-message__date">{{ msg.date|dt }}</div>
+    <p class="fr-mt-2w fr-mb-1w">{{ msg.texte|safe }}</p>
+    <div class="siao-message__auteur"><span class="fr-icon-user-fill fr-icon--sm" aria-hidden="true"></span> {{ msg.auteur }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="fr-select-group" style="max-width:16rem">
+  <label class="fr-label" for="territoire">Territoire</label>
+  <select class="fr-select" id="territoire" disabled><option>{{ user.territoire.nom }}</option></select>
+</div>
+<p class="fr-text--sm" style="color:#666"><b>Demandes du cycle en cours. (changement de cycle : {{ user.territoire.heure_cycle }}h)</b></p>
+
+{% for g in groupes %}
+  <div class="siao-groupe-titre">{{ g.titre }}</div>
+  {% for c in g.categories %}
+  <details class="siao-acc {% if c.lignes %}siao-acc--plein{% endif %}">
+    <summary><span class="siao-acc__titre">{{ c.titre }}</span><span>{{ c.lignes|length }} {% if 'Groupes' in c.titre %}groupe(s) de places{% elif 'Appels' in c.titre %}appel(s){% elif 'Personnes' in c.titre %}personne(s){% else %}demande(s){% endif %}</span></summary>
+    <div class="siao-acc__corps">
+      <a class="siao-excel" href="/export/tableau?cle={{ c.cle|urlencode }}" title="Exporter en Excel"><span class="fr-icon-file-download-line fr-icon--sm" aria-hidden="true"></span></a>
+      <div class="siao-table-wrap">
+      <table class="siao-table">
+        <thead><tr>{% for col in c.colonnes %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for lien, ligne in c.lignes %}
+          <tr {% if lien %}data-href="{{ lien }}"{% endif %}>{% for v in ligne %}<td>{{ v }}</td>{% endfor %}</tr>
+        {% else %}
+          <tr><td class="vide" colspan="{{ c.colonnes|length }}">Aucun élément</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </details>
+  {% endfor %}
+{% endfor %}
+{% endblock %}

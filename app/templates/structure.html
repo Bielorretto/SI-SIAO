@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block titre %}{{ s.nom }}{% endblock %}
+{% block contenu %}
+{% set ro = '' if peut_modifier else 'disabled' %}
+<h1 class="fr-h2"><a href="/structures" style="background-image:none">&lt;</a> {{ s.nom }}</h1>
+<p>Structure {{ s.type_structure }} · {{ s.dispositif }} · {{ s.ville }}{% if not peut_modifier %} · <span class="siao-badge">Lecture seule</span>{% endif %}</p>
+<nav class="siao-onglets">
+  {% for k, lib in [('structure', 'Structure'), ('groupes', 'Groupes de places'), ('personnes', 'Personnes orientées')] %}
+  <a href="/structures/{{ s.id }}?onglet={{ k }}" {% if k == onglet %}aria-current="page"{% endif %}>{{ lib }}</a>{% endfor %}
+</nav>
+
+{% if onglet == 'structure' %}
+<form method="post" action="/structures/{{ s.id }}" class="siao-carte">
+  <div class="siao-grille">
+    <div class="fr-input-group"><label class="fr-label">Nom <span class="siao-requis">*</span></label><input class="fr-input" name="nom" value="{{ s.nom }}" required {{ ro }}></div>
+    <div class="fr-select-group"><label class="fr-label">Dispositif</label><select class="fr-select" name="dispositif" {{ ro }}>{% for x in R.DISPOSITIFS_115 %}<option {% if x == s.dispositif %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <div class="fr-select-group"><label class="fr-label">Type d'établissement</label><select class="fr-select" name="type_etablissement" {{ ro }}>{% for x in R.TYPES_ETABLISSEMENT %}<option {% if x == s.type_etablissement %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label">Adresse</label><input class="fr-input" name="adresse" value="{{ s.adresse }}" {{ ro }}></div>
+    <div class="fr-input-group"><label class="fr-label">Code postal</label><input class="fr-input" name="code_postal" value="{{ s.code_postal }}" {{ ro }}></div>
+    <div class="fr-input-group"><label class="fr-label">Ville</label><input class="fr-input" name="ville" value="{{ s.ville }}" {{ ro }}></div>
+    <div class="fr-input-group"><label class="fr-label">Téléphone</label><input class="fr-input" name="telephone" value="{{ s.telephone }}" {{ ro }}></div>
+    <div class="fr-input-group"><label class="fr-label">Nombre de nuitées par défaut</label><input class="fr-input" type="number" min="1" name="nuitees_defaut" value="{{ s.nuitees_defaut }}" {{ ro }}></div>
+    <div class="fr-input-group"><label class="fr-label">Prix de la participation (€ / nuit)</label><input class="fr-input" type="number" min="0" name="prix_participation" value="{{ s.prix_participation }}" {{ ro }}></div>
+    <div class="fr-select-group"><label class="fr-label">Accepte les animaux</label><select class="fr-select" name="accepte_animaux" {{ ro }}><option {% if s.accepte_animaux %}selected{% endif %}>Oui</option><option {% if not s.accepte_animaux %}selected{% endif %}>Non</option></select></div>
+    <div class="fr-select-group"><label class="fr-label">Structure active</label><select class="fr-select" name="actif" {{ ro }}><option {% if s.actif %}selected{% endif %}>Oui</option><option {% if not s.actif %}selected{% endif %}>Non</option></select></div>
+  </div>
+  {% if peut_modifier %}<div class="siao-enregistrer"><button class="fr-btn" type="submit">Enregistrer la structure</button></div>{% endif %}
+</form>
+
+{% elif onglet == 'groupes' %}
+{% if peut_modifier and user.profil in ['ADMIN_115', 'COORDINATEUR', 'GESTIONNAIRE_STRUCTURE'] %}<p><a class="fr-btn fr-btn--sm" href="/structures/{{ s.id }}?onglet=groupes&groupe=nouveau">Créer</a></p>{% endif %}
+{% if gp or nouveau %}
+{% set g = gp %}
+<form method="post" action="/structures/{{ s.id }}/groupes" class="siao-carte">
+  <h2 class="fr-h5">{{ 'Modifier le groupe de places' if g else 'Nouveau groupe de places' }}</h2>
+  <input type="hidden" name="gid" value="{{ g.id if g else '' }}">
+  <div class="siao-grille">
+    <div class="fr-input-group"><label class="fr-label">Nom <span class="siao-requis">*</span></label><input class="fr-input" name="nom" value="{{ g.nom if g }}" required></div>
+    <div class="fr-select-group"><label class="fr-label">Type de place <span class="siao-requis">*</span></label><select class="fr-select" name="type_place" required>{% for x in R.TYPES_PLACE %}<option {% if g and x == g.type_place %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <div class="fr-select-group"><label class="fr-label">Catégorie <span class="siao-requis">*</span></label><select class="fr-select" name="categorie" required>{% for x in R.CATEGORIES_PLACE %}<option {% if g and x == g.categorie %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label">Caractéristique de la place</label><input class="fr-input" name="caracteristique" value="{{ g.caracteristique if g }}"></div>
+    <div class="fr-input-group"><label class="fr-label">Adresse du groupe de places</label><input class="fr-input" name="adresse" value="{{ g.adresse if g }}"></div>
+    <div class="fr-select-group"><label class="fr-label">Places variables</label><select class="fr-select" name="variable"><option {% if g and g.variable %}selected{% endif %}>Oui</option><option {% if not g or not g.variable %}selected{% endif %}>Non</option></select></div>
+    <div class="fr-input-group"><label class="fr-label">Capacité théorique <span class="siao-requis">*</span></label><input class="fr-input" type="number" min="0" name="places_totales" value="{{ g.places_totales if g else 1 }}"></div>
+    <div class="fr-input-group"><label class="fr-label">Places fermées</label><input class="fr-input" type="number" min="0" name="places_fermees" value="{{ g.places_fermees if g else 0 }}"></div>
+    <div class="fr-select-group"><label class="fr-label">Motif de fermeture</label><select class="fr-select" name="motif_fermeture"><option value=""></option>{% for x in R.MOTIFS_FERMETURE %}<option {% if g and x == g.motif_fermeture %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+    {% for k, lib in [('pmr', 'Places accessibles PMR'), ('ephemere', 'Places éphémères'), ('mobilisable', 'Places mobilisables')] %}
+    <div class="fr-select-group"><label class="fr-label">{{ lib }}</label><select class="fr-select" name="{{ k }}"><option {% if g and g[k] %}selected{% endif %}>Oui</option><option {% if not g or not g[k] %}selected{% endif %}>Non</option></select></div>
+    {% endfor %}
+    <div class="fr-input-group"><label class="fr-label">Date de disponibilité</label><input class="fr-input" type="date" name="date_disponibilite" value="{{ g.date_disponibilite|iso if g }}"></div>
+  </div>
+  <div class="siao-enregistrer"><a class="fr-btn fr-btn--secondary" href="/structures/{{ s.id }}?onglet=groupes">Annuler</a><button class="fr-btn" type="submit">Enregistrer</button></div>
+</form>
+{% endif %}
+<div class="siao-table-wrap"><table class="siao-table">
+  <thead><tr><th>Nom</th><th>Type du groupe de place</th><th>Type de place</th><th>Catégorie</th><th>Places totales</th><th>Places ouvertes</th><th>Places disponibles</th><th>Places libres</th><th>Places fermées</th><th>Places occupées</th><th>Groupe de places immobilisé</th><th>Places mobilisables</th>{% if peut_modifier %}<th>Actions</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for g in s.groupes %}
+  <tr class="{% if not g.valide %}siao-jaune{% endif %} {% if not g.actif %}siao-gris-ligne{% endif %}" {% if not g.valide %}title="En attente de validation"{% endif %}>
+    <td><b>{{ g.nom }}</b>{% if not g.actif %} (désactivé){% endif %}</td><td>{{ g.type_groupe }}</td><td>{{ g.type_place }}</td><td>{{ g.categorie }}</td>
+    <td>{{ g.places_totales }}</td><td>{{ g.places_ouvertes }}</td><td>{{ g.places_disponibles }}</td><td>{{ g.places_libres }}</td>
+    <td>{{ g.places_fermees }}{% if g.motif_fermeture %} ({{ g.motif_fermeture }}){% endif %}</td><td>{{ g.places_occupees }}</td>
+    <td>{{ 'Oui' if g.immobilise else 'Non' }}</td><td>{{ 'Oui' if g.mobilisable else 'Non' }}</td>
+    {% if peut_modifier %}<td style="white-space:nowrap">
+      <a class="fr-link fr-text--sm" href="/structures/{{ s.id }}?onglet=groupes&groupe={{ g.id }}">Modifier</a>
+      {% for a, lib in [('dupliquer', 'Dupliquer'), ('immobiliser', 'Ouvrir l\'orientation' if g.immobilise else 'Fermer l\'orientation'), ('activer', 'Activer' if not g.actif else 'Désactiver'), ('supprimer', 'Supprimer')] %}
+      <form method="post" action="/groupes/{{ g.id }}/{{ a }}" class="siao-inline" {% if a == 'supprimer' %}data-confirm="Supprimer ce groupe de places ?"{% endif %}><button class="fr-link fr-text--sm" type="submit" style="margin-left:.5rem">{{ lib }}</button></form>
+      {% endfor %}
+      {% if not g.valide and user.profil in R.PROFILS_ADMIN %}<form method="post" action="/groupes/{{ g.id }}/valider" class="siao-inline"><button class="fr-link fr-text--sm" type="submit" style="margin-left:.5rem"><b>Valider</b></button></form>{% endif %}
+    </td>{% endif %}
+  </tr>
+  {% else %}<tr><td class="vide" colspan="13">Aucun groupe de places</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+
+{% elif onglet == 'personnes' %}
+<p><a class="fr-btn fr-btn--sm {{ '' if fin_hebergement else 'fr-btn--secondary' }}" href="/structures/{{ s.id }}?onglet=personnes{{ '' if fin_hebergement else '&fin_hebergement=1' }}">Personnes en fin d'hébergement (J-3)</a></p>
+<form method="post" action="/structures/{{ s.id }}/fin-peca">
+<div class="siao-table-wrap"><table class="siao-table">
+  <thead><tr><th>Nom</th><th>Prénom</th><th>Date de naissance</th><th>N° demande</th><th>Groupe de places</th><th>Date d'entrée</th><th>Date de fin</th><th></th></tr></thead>
+  <tbody>{% for l in lignes %}<tr data-href="/demandes/{{ l.demande_id }}">
+    <td>{{ l.personne.nom }}</td><td>{{ l.personne.prenom }}</td><td>{{ l.personne.date_naissance|d }}</td><td>{{ l.demande_id }}</td><td>{{ l.groupe.nom if l.groupe }}</td><td>{{ l.date_entree|d }}</td><td>{{ l.date_fin|d }}{% if l.renouv_perm %} ⟳{% elif l.renouv_auto %} ↻{{ l.renouv_auto }}{% endif %}</td>
+    <td><input type="checkbox" name="lignes" value="{{ l.id }}" aria-label="Sélectionner" onchange="document.getElementById('btn-fp').disabled=!document.querySelector('input[name=lignes]:checked')"></td></tr>
+  {% else %}<tr><td class="vide" colspan="8">Aucune personne orientée actuellement</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="fr-mt-2w"><button type="button" class="fr-btn fr-btn--sm" id="btn-fp" disabled data-modal="modal-fp">Fin de prise en charge anticipée</button></p>
+<div class="siao-modal" id="modal-fp"><div class="siao-modal__box siao-modal__box--sm">
+  <button type="button" class="fr-btn--close fr-btn" data-close>Fermer</button>
+  <h1 class="fr-h4">Fin de prise en charge anticipée</h1>
+  <div class="fr-input-group"><label class="fr-label">Date de fin de prise en charge <span class="siao-requis">*</span></label><input class="fr-input" type="date" name="date_fin" required value="{{ maintenant.date()|iso }}"></div>
+  <div class="fr-select-group"><label class="fr-label">Motif <span class="siao-requis">*</span></label><select class="fr-select" name="motif" required><option value="">Sélectionnez un motif</option>{% for c, lib in R.MOTIFS_FIN_PEC %}<option value="{{ c }}">{{ lib }}</option>{% endfor %}</select></div>
+  <div class="siao-modal__footer"><button type="button" class="fr-btn fr-btn--secondary" data-close>Annuler</button><button class="fr-btn" type="submit">Valider</button></div>
+</div></div>
+</form>
+{% endif %}
+{% endblock %}

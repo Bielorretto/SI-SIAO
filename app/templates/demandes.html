@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titre %}Recherche demandes{% endblock %}
+{% block contenu %}
+<h1 class="fr-h2" style="text-align:center">Recherche demandes</h1>
+<form method="get" class="siao-carte">
+  <div class="siao-grille">
+    <div class="fr-select-group"><label class="fr-label">Type de demande</label><select class="fr-select" disabled><option>Demandes 115 (hébergement)</option></select></div>
+    <div class="fr-input-group"><label class="fr-label" for="numero">Numéro de la demande</label><input class="fr-input" id="numero" name="numero" value="{{ q.get('numero', '') }}"></div>
+    <div class="fr-input-group"><label class="fr-label" for="nom">Nom d'une personne</label><input class="fr-input" id="nom" name="nom" value="{{ q.get('nom', '') }}"></div>
+    <div class="fr-select-group"><label class="fr-label" for="statut">Statut</label><select class="fr-select" id="statut" name="statut"><option value="">Tous les statuts</option>{% for s in statuts %}<option {% if q.get('statut') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="fr-select-group"><label class="fr-label" for="structure">Structure</label><select class="fr-select" id="structure" name="structure"><option value="">Toutes</option>{% for s in structures %}<option value="{{ s.id }}" {% if q.get('structure') == s.id|string %}selected{% endif %}>{{ s.nom }}</option>{% endfor %}</select></div>
+    <div class="fr-input-group"><label class="fr-label" for="du">Créée du</label><input class="fr-input" type="date" id="du" name="du" value="{{ q.get('du', '') }}"></div>
+    <div class="fr-input-group"><label class="fr-label" for="au">au</label><input class="fr-input" type="date" id="au" name="au" value="{{ q.get('au', '') }}"></div>
+  </div>
+  <div class="siao-boutons-recherche"><a class="fr-btn fr-btn--secondary" href="/demandes">RAZ</a><a class="fr-btn fr-btn--tertiary-no-outline fr-icon-file-download-line fr-btn--icon-left" href="/extraction/demandes-115">Export excel</a><button class="fr-btn" name="r" value="1">Rechercher</button></div>
+</form>
+{% if cherche %}
+<h2 class="fr-h4">{{ resultats|length }} demande(s)</h2>
+<div class="siao-table-wrap"><table class="siao-table">
+  <thead><tr><th>Numéro de la demande</th><th>Date</th><th>Nombre de personnes</th><th>Nom</th><th>Prénom</th><th>Structure</th><th>Date de début</th><th>Date de fin</th><th>Demande pourvue</th><th>Statut</th></tr></thead>
+  <tbody>{% for d in resultats %}{% set p = d.demandeur_principal %}
+    <tr data-href="/demandes/{{ d.id }}"><td>{{ d.id }}</td><td>{{ d.cree_le|dt }}</td><td>{{ d.lignes_actives|length }}</td><td>{{ p.nom if p }}</td><td>{{ p.prenom if p }}</td><td>{{ d.structure.nom if d.structure }}</td><td>{{ d.date_debut|d }}</td><td>{{ d.date_fin|d }}</td><td>{{ 'Oui' if d.pourvue else 'Non' }}</td><td>{{ d.statut }}</td></tr>
+  {% else %}<tr><td class="vide" colspan="10">Pas de résultat</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

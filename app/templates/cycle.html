@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titre %}Paramètres du cycle{% endblock %}
+{% block contenu %}
+<h1 class="fr-h2">Paramètres du cycle <span class="siao-badge">outil de test</span></h1>
+<p>Cette page n'existe pas dans le SI SIAO réel. Elle sert à tester le cycle de 24 h sans attendre le lendemain.</p>
+<div class="siao-carte">
+  <dl class="siao-lecture siao-grille">
+    <div><dt>Heure de l'application</dt><dd>{{ maintenant|dt }}{% if horloge_decalee %} (décalée de {{ decalage_h }} h par rapport à l'heure réelle){% endif %}</dd></div>
+    <div><dt>Cycle en cours depuis</dt><dd>{{ borne_cycle|dt }}</dd></div>
+    <div><dt>Changement de cycle</dt><dd>tous les jours à {{ user.territoire.heure_cycle }} h</dd></div>
+  </dl>
+  <p class="fr-text--sm">À chaque fin de cycle : les demandes non traitées (en attente, non pourvues) sont clôturées ; les demandes pourvues dont la dernière nuitée est passée sont clôturées, sauf renouvellement automatique ou permanent (elles passent alors en « Renouvellement »).</p>
+  {% if user.profil in R.PROFILS_ADMIN %}
+  <form method="post" class="siao-actions">
+    <button class="fr-btn" name="action" value="avancer">Passer au cycle suivant (avancer l'horloge)</button>
+    <button class="fr-btn fr-btn--secondary" name="action" value="reinitialiser" {% if not horloge_decalee %}disabled{% endif %}>Revenir à l'heure réelle</button>
+  </form>
+  <form method="post" class="fr-grid-row fr-grid-row--gutters" style="align-items:flex-end">
+    <div class="fr-col-auto fr-input-group"><label class="fr-label">Heure de changement de cycle</label><input class="fr-input" type="number" min="0" max="23" name="heure" value="{{ user.territoire.heure_cycle }}"></div>
+    <div class="fr-col-auto fr-mb-3v"><button class="fr-btn fr-btn--secondary" name="action" value="heure">Modifier</button></div>
+  </form>
+  {% else %}
+  <p class="fr-text--sm"><i>Réservé aux profils Coordinateur 115 et Administrateur fonctionnel 115.</i></p>
+  {% endif %}
+</div>
+{% endblock %}
