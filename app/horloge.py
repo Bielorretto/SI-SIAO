@@ -31,3 +31,9 @@ def maintenant() -> datetime:
 
 def aujourdhui() -> date:
     return maintenant().date()
+
+
+def jour_cycle(heure: int = 11) -> date:
+    """Date du cycle en cours : avant l'heure de changement de cycle, on est encore dans la
+    nuit commencée la veille (une orientation à 1 h du matin porte la date de la veille)."""
+    return (maintenant() - timedelta(hours=heure)).date()

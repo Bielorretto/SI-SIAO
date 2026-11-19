@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import referentiels as R
-from .horloge import aujourdhui, maintenant
+from .horloge import aujourdhui, jour_cycle, maintenant
 from .models import (Appel, Demande, GroupePlaces, LigneReponse, Menage, Personne, Territoire,
                      Trace, Transfert)
 
@@ -286,7 +286,7 @@ def action_transfert(db: Session, d: Demande, groupe_id: int, user):
     ancienne = d.structure.nom if d.structure else ""
     for l in d.lignes_actives:
         if l.statut == R.LIGNE_POURVUE:
-            l.groupe_id, l.structure_id, l.date_entree = g.id, g.structure_id, aujourdhui()
+            l.groupe_id, l.structure_id, l.date_entree = g.id, g.structure_id, jour_cycle(d.territoire.heure_cycle)
     d.transferts.append(Transfert(de_structure=ancienne, vers_structure=g.structure.nom,
                                   auteur=user.nom_complet))
 

@@ -54,7 +54,7 @@ def test_parcours():
     r = c.post(f"/demandes/{did}/enregistrer", data={
         "source": "Usager", "adresse": "Gare de l'Est", "ville": "Paris", "code_postal": "75010",
         "reponse_identique": "Oui", "action": "orientation", f"o_groupe_{pid}": g.id,
-        f"o_entree_{pid}": horloge.aujourdhui().isoformat(), f"o_nuits_{pid}": "2", f"o_auto_{pid}": "1"})
+        f"o_entree_{pid}": horloge.jour_cycle().isoformat(), f"o_nuits_{pid}": "2", f"o_auto_{pid}": "1"})
     ok(r, "La demande a été enregistrée", "Enregistrer et raccrocher")
     with SessionLocal() as db:
         d = db.get(Demande, did)
@@ -117,7 +117,7 @@ def test_reponse_negative_et_fin_peca():
     with SessionLocal() as db:
         g = db.query(GroupePlaces).filter_by(nom="Halte - Mise à l'abri").one()
     r = c.post(f"/demandes/{did}/enregistrer", data={"action": "orientation", f"o_groupe_{pid}": g.id,
-               f"o_entree_{pid}": horloge.aujourdhui().isoformat(), f"o_nuits_{pid}": "5"})
+               f"o_entree_{pid}": horloge.jour_cycle().isoformat(), f"o_nuits_{pid}": "5"})
     ok(r, "La demande a été enregistrée")
     r = c.post(f"/demandes/{did}/enregistrer", data={"action": "fin_peca",
                f"f_date_{pid}": horloge.aujourdhui().isoformat(), f"f_motif_{pid}": "M50"})

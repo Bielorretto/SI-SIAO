@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from .db import DB_PATH, Base, SessionLocal, engine
 from . import referentiels as R
 from . import services as S
-from .horloge import aujourdhui, maintenant, regler_decalage
+from .horloge import aujourdhui, jour_cycle, maintenant, regler_decalage
 from .models import (Demande, GroupePlaces, LigneReponse, Menage, Message, Note, Structure,
                      Territoire, Utilisateur)
 
@@ -104,7 +104,7 @@ def remplir():
         db.flush()
         return d
 
-    j = aujourdhui()
+    j = jour_cycle()
     aude = menage([dict(nom="DEMO", prenom="Aude", sexe="Femme", date_naissance=date(1990, 3, 14),
                         telephone="0600000001", duree_errance="De 1 à 6 mois")], "Personne seule")
     d = demande(aude, 1, R.POURVUE, pourvue=True, priorite="3")

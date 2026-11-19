@@ -10,7 +10,7 @@ from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Strin
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
-from .horloge import aujourdhui, maintenant
+from .horloge import aujourdhui, jour_cycle, maintenant
 from . import referentiels as R
 
 
@@ -269,7 +269,7 @@ class Demande(Base):
     @property
     def nuit_passee(self):
         """Au moins une nuitée passée dans la structure (active Fin PECA / Transfert)."""
-        return any(l.occupe_place and l.date_entree and l.date_entree < aujourdhui()
+        return any(l.occupe_place and l.date_entree and l.date_entree < jour_cycle(self.territoire.heure_cycle)
                    for l in self.lignes)
 
 

@@ -149,7 +149,7 @@
           <td>{{ l.personne.nom }}</td><td>{{ l.personne.prenom }}</td>
           <td class="o-structure">{{ l.structure.nom if l.structure and l.statut == 'Pourvue' }}</td>
           <td class="o-groupe">{{ l.groupe.nom if l.groupe and l.statut == 'Pourvue' }}<input type="hidden" name="o_groupe_{{ l.personne_id }}" value="{{ l.groupe_id if l.statut == 'Pourvue' else '' }}"></td>
-          <td><input class="fr-input siao-small-input o-entree" style="width:9.5rem" type="date" name="o_entree_{{ l.personne_id }}" value="{{ (l.date_entree if l.statut == 'Pourvue' else aujourdhui)|iso }}"></td>
+          <td><input class="fr-input siao-small-input o-entree" style="width:9.5rem" type="date" name="o_entree_{{ l.personne_id }}" value="{{ (l.date_entree if l.statut == 'Pourvue' else jour_cycle)|iso }}"></td>
           <td><input class="fr-input o-fin" style="width:9.5rem" type="date" value="{{ l.date_fin|iso if l.statut == 'Pourvue' }}" disabled></td>
           <td><input class="fr-input siao-small-input o-nuits" type="number" min="1" name="o_nuits_{{ l.personne_id }}" value="{{ l.nuits or 1 }}"></td>
           <td class="o-prix">{{ l.prix_total }}</td>

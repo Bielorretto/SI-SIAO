@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import referentiels as R
 from .. import services as S
 from ..db import get_db
-from ..horloge import aujourdhui, maintenant
+from ..horloge import aujourdhui, jour_cycle, maintenant
 from ..models import Demande, GroupePlaces, Menage, Structure
 from ..web import date_form, exiger, flash, rediriger, rendre, utilisateur
 
@@ -49,7 +49,7 @@ def voir(request: Request, did: int, modifier: int = 0, db: Session = Depends(ge
     return rendre(request, "demande.html", db, user, d=d, m=d.menage, editable=editable,
                   boutons=S.boutons(d, user.profil), structures=structures,
                   qualifier=request.query_params.get("qualifier") == "1",
-                  aujourdhui=aujourdhui(), onglet_nav="consultation")
+                  aujourdhui=aujourdhui(), jour_cycle=jour_cycle(d.territoire.heure_cycle), onglet_nav="consultation")
 
 
 @router.post("/demandes/{did}/enregistrer")
@@ -92,7 +92,7 @@ async def enregistrer(request: Request, did: int, db: Session = Depends(get_db),
                 if not g(f"o_groupe_{pid}"):
                     continue
                 lignes.append({"personne_id": pid, "groupe_id": int(g(f"o_groupe_{pid}")),
-                               "date_entree": date_form(g(f"o_entree_{pid}")) or aujourdhui(),
+                               "date_entree": date_form(g(f"o_entree_{pid}")) or jour_cycle(d.territoire.heure_cycle),
                                "nuits": g(f"o_nuits_{pid}", "1"),
                                "renouv_auto": g(f"o_auto_{pid}", "0"),
                                "renouv_perm": g(f"o_perm_{pid}") == "1",
