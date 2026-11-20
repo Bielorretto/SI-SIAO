@@ -16,6 +16,17 @@
   <a href="/menages/{{ m.id }}" aria-current="page">Ménage</a><a href="/menages/{{ m.id }}?onglet=identite">Identité</a><a href="/menages/{{ m.id }}?onglet=situation">Situation du ménage</a><a href="/menages/{{ m.id }}?onglet=notes">Notes</a><a href="/menages/{{ m.id }}?onglet=suivi">Suivi des modifications</a>
 </nav>
 
+{% if miki %}
+<div class="miki-bandeau">
+  <span class="miki-badge">MIKI</span>
+  <div>
+    <p>Fiche et demande pré-remplies à partir du pré-dossier <a href="/miki/{{ miki.id }}">{{ miki.numero }}</a> ({{ miki.nb_appels }} appel(s) à MIKI depuis le {{ miki.premier_appel|dt }}). Langue : <b>{{ miki.langue_detail }}</b>.</p>
+    {% if miki.a_verifier %}<p>À vérifier avec la personne : <b>{% for c in miki.a_verifier %}{{ R.MIKI_CHAMPS.get(c, c) }}{% if not loop.last %}, {% endif %}{% endfor %}</b>.</p>{% endif %}
+    {% if not d.enregistree %}<p>Vérifiez le formulaire, choisissez la réponse, puis cliquez sur « Enregistrer la demande ». Résumé et transcription : onglet Notes du ménage.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
 <form method="post" action="/demandes/{{ d.id }}/dupliquer" class="fr-mb-1w">
   <button class="siao-btn {% if not appel %}siao-btn--disabled{% endif %}" type="submit" {% if not appel %}disabled title="Un appel doit être en cours pour dupliquer la demande"{% endif %}>Dupliquer</button>
 </form>

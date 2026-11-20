@@ -183,3 +183,64 @@ body { background: #fff; }
 @media print {
   .siao-header, .siao-bandeau-appel, .siao-notice-test, .no-print { display: none !important; }
 }
+
+/* ---------- mode MIKI (propre à la copie : n'existe pas dans le SI SIAO officiel) ---------- */
+:root {
+  --miki: #6a1b9a;
+  --miki-pale: #f5edfa;
+  --miki-urgence: #ce0500;
+  --miki-urgence-pale: #fdecec;
+  --miki-orange: #a94c00;
+  --miki-orange-pale: #fff1e3;
+}
+.miki-badge { display: inline-block; background: var(--miki); color: #fff; font-size: .7rem; font-weight: 700; letter-spacing: .06em; padding: .1rem .45rem; vertical-align: middle; }
+.miki-file { border: 2px solid var(--miki); background: #fff; margin: 1.25rem 0 2rem; }
+.miki-file__entete { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.25rem; background: var(--miki-pale); padding: .75rem 1rem; }
+.miki-file__titre { font-size: 1.1rem; margin: 0; color: var(--miki); display: flex; align-items: center; gap: .5rem; }
+.miki-file__compte { font-size: .9rem; font-weight: 500; }
+.miki-file__filtre { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.miki-file__filtre .fr-label { font-size: .8rem; margin: 0; white-space: nowrap; }
+.miki-file__filtre .fr-select { font-size: .85rem; padding-top: .3rem; padding-bottom: .3rem; margin: 0; min-width: 11rem; }
+.miki-file__aide { font-size: .8rem; color: var(--siao-texte-gris); padding: .5rem 1rem 0; margin: 0; }
+.miki-file .siao-table-wrap { padding: .5rem 1rem 1rem; }
+.miki-table__groupe th { background: #fff !important; border-bottom: 1px solid var(--miki) !important; color: var(--miki); font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 1rem !important; }
+.miki-table td a { background-image: none; color: inherit; font-weight: 600; }
+.miki-table tbody tr.miki-urgence { background: var(--miki-urgence-pale) !important; box-shadow: inset 4px 0 0 var(--miki-urgence); }
+.miki-motif { display: inline-block; background: var(--miki-pale); color: var(--miki); font-size: .75rem; padding: .05rem .45rem; margin: .1rem .25rem .1rem 0; border-radius: .75rem; }
+.miki-motif--urgence { background: var(--miki-urgence); color: #fff; font-weight: 700; }
+.miki-etat { font-size: .8rem; }
+.miki-etat--encours { color: var(--miki); font-weight: 600; }
+.miki-etat--alerte { color: var(--miki-orange); background: var(--miki-orange-pale); padding: .05rem .4rem; font-weight: 600; }
+.miki-titre { display: flex; align-items: center; gap: .6rem; }
+.miki-groupe { display: inline-block; border: 1px solid #999; padding: .2rem .7rem; font-weight: 600; font-size: .9rem; }
+.miki-groupe--prio { border-color: var(--miki); color: var(--miki); background: var(--miki-pale); }
+.miki-groupe--urgence { border-color: var(--miki-urgence); background: var(--miki-urgence); color: #fff; }
+.miki-rappel { border-left: 4px solid var(--miki); background: var(--miki-pale); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.miki-rappel__tel { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.05rem; margin-bottom: .75rem; }
+.miki-rappel__tel b { font-size: 1.4rem; letter-spacing: .03em; }
+.miki-rappel__etat { font-weight: 500; }
+.miki-transmettre { background: #fff; border: 1px solid #ddd; padding: 1rem 1.25rem; margin: .5rem 0 1rem; }
+.miki-verif { display: inline-block; background: var(--miki-orange-pale); color: var(--miki-orange); font-size: .7rem; font-weight: 700; padding: 0 .4rem; margin-left: .35rem; text-transform: uppercase; letter-spacing: .03em; vertical-align: middle; }
+.miki-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.miki-grille .siao-carte { margin: 0; }
+.miki-urgence-detail { border-left: 3px solid var(--miki-urgence); background: var(--miki-urgence-pale); padding: .5rem .75rem; font-size: .9rem; }
+.miki-transcription { white-space: pre-wrap; font-size: .85rem; background: #fafafa; border: 1px solid #eee; padding: .75rem 1rem; margin-top: .5rem; }
+.miki-historique { list-style: none; padding: 0; margin: 0; font-size: .85rem; }
+.miki-historique li { padding: .3rem 0; border-bottom: 1px solid #eee; }
+.miki-historique span { color: var(--siao-texte-gris); }
+details.siao-carte > summary { cursor: pointer; font-weight: 600; }
+.miki-bandeau { display: flex; gap: .75rem; align-items: flex-start; border-left: 4px solid var(--miki); background: var(--miki-pale); padding: .75rem 1rem; margin-bottom: 1rem; font-size: .9rem; }
+.miki-bandeau p { margin: 0 0 .25rem; }
+@media (max-width: 48em) {
+  .miki-file__filtre { margin-left: 0; width: 100%; }
+  .miki-file__filtre .fr-select { flex: 1; min-width: 0; }
+}
+/* interrupteur « avant / après » de l'en-tête */
+.miki-interrupteur { display: inline-flex; align-items: center; gap: .45rem; background: none; border: 0; padding: .25rem; cursor: pointer; font-size: .95rem; color: #333; }
+.miki-interrupteur:focus-visible { outline: 2px solid var(--miki); outline-offset: 2px; }
+.miki-switch { width: 2.5rem; height: 1.5rem; border-radius: 1rem; background: #9a9a9a; position: relative; transition: background .15s; }
+.miki-switch span { position: absolute; left: .2rem; top: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: left .15s; }
+.miki-interrupteur[aria-checked="true"] .miki-switch { background: var(--miki); }
+.miki-interrupteur[aria-checked="true"] .miki-switch span { left: 1.2rem; }
+.miki-interrupteur[aria-checked="false"] .miki-badge { background: #9a9a9a; }
+.miki-interrupteur__etat { min-width: 5.5rem; text-align: left; }

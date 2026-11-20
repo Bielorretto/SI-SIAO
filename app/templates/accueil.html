@@ -16,6 +16,7 @@
   <label class="fr-label" for="territoire">Territoire</label>
   <select class="fr-select" id="territoire" disabled><option>{{ user.territoire.nom }}</option></select>
 </div>
+{% if file_miki is not none %}{% with f = file_miki %}{% include "_miki_file.html" %}{% endwith %}{% endif %}
 <p class="fr-text--sm" style="color:#666"><b>Demandes du cycle en cours. (changement de cycle : {{ user.territoire.heure_cycle }}h)</b></p>
 
 {% for g in groupes %}

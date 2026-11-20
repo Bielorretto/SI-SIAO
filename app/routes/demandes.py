@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import miki as M
 from .. import referentiels as R
 from .. import services as S
 from ..db import get_db
@@ -49,6 +50,7 @@ def voir(request: Request, did: int, modifier: int = 0, db: Session = Depends(ge
     return rendre(request, "demande.html", db, user, d=d, m=d.menage, editable=editable,
                   boutons=S.boutons(d, user.profil), structures=structures,
                   qualifier=request.query_params.get("qualifier") == "1",
+                  miki=M.dossier_de_demande(db, d.id) if M.actif(db, user.territoire_id) else None,
                   aujourdhui=aujourdhui(), jour_cycle=jour_cycle(d.territoire.heure_cycle), onglet_nav="consultation")
 
 
@@ -123,6 +125,7 @@ async def enregistrer(request: Request, did: int, db: Session = Depends(get_db),
     if premiere:
         d.enregistree = True
         S.statut_global(d)
+        M.apres_enregistrement(db, d)  # pré-dossier MIKI éventuel : transmis, sort de la file
         # « Enregistrer la demande » clôture l'appel, qu'il faut ensuite qualifier.
         if d.appel and d.appel.fin is None:
             d.appel.fin = maintenant()

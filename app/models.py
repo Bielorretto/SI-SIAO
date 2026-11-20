@@ -352,6 +352,166 @@ class Trace(Base):
     detail: Mapped[str] = mapped_column(String(300), default="")
 
 
+class Reglage(Base):
+    """Réglages propres à la copie de test, par territoire (interrupteur du mode MIKI)."""
+    __tablename__ = "reglage"
+    territoire_id: Mapped[int] = mapped_column(ForeignKey("territoire.id"), primary_key=True)
+    miki_actif: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+def _date_iso(v) -> date | None:
+    try:
+        return date.fromisoformat(v) if v else None
+    except (TypeError, ValueError):
+        return None
+
+
+class DossierMiki(Base):
+    """Pré-dossier constitué par MIKI, l'assistant vocal du 115 (propre à la copie de test).
+
+    MIKI enregistre l'appel et la situation déclarée ; il ne crée ni fiche ni demande. Les
+    personnes déclarées sont stockées telles quelles (liste JSON) : la fiche ménage et la demande
+    115 ne sont créées que lorsqu'un écoutant joint la personne. demande_id et menage_id ne sont
+    pas des clés étrangères : une demande abandonnée en cours de création est supprimée à la fin
+    du cycle, et le dossier revient alors dans la file.
+    """
+    __tablename__ = "dossier_miki"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    territoire_id: Mapped[int] = mapped_column(ForeignKey("territoire.id"))
+    statut: Mapped[str] = mapped_column(String(20), default=R.MIKI_A_RAPPELER)
+    premier_appel: Mapped[datetime] = mapped_column(DateTime, default=maintenant)  # ancienneté
+    dernier_appel: Mapped[datetime] = mapped_column(DateTime, default=maintenant)
+    nb_appels: Mapped[int] = mapped_column(Integer, default=1)
+    appels_ids: Mapped[list] = mapped_column(JSON, default=list)
+    telephone: Mapped[str] = mapped_column(String(20), default="")
+    source: Mapped[str] = mapped_column(String(20), default="Usager")
+    # [{"nom", "prenom", "sexe", "date_naissance" | "annee_naissance", "enceinte", "date_terme",
+    #   "pmr", "handicap"}] ; la première personne est le demandeur principal.
+    personnes: Mapped[list] = mapped_column(JSON, default=list)
+    a_verifier: Mapped[list] = mapped_column(JSON, default=list)  # champs incertains (voir R.MIKI_CHAMPS)
+    animal: Mapped[str] = mapped_column(String(3), default="")
+    animaux: Mapped[dict] = mapped_column(JSON, default=dict)
+    adresse: Mapped[str] = mapped_column(String(200), default="")  # où dort la personne
+    ville: Mapped[str] = mapped_column(String(80), default="")
+    code_postal: Mapped[str] = mapped_column(String(5), default="")
+    langue: Mapped[str] = mapped_column(String(40), default="Français")
+    niveau_francais: Mapped[str] = mapped_column(String(20), default="")
+    interprete: Mapped[bool] = mapped_column(Boolean, default=False)
+    urgence_vitale: Mapped[bool] = mapped_column(Boolean, default=False)
+    urgence_detail: Mapped[str] = mapped_column(String(250), default="")
+    autre_vulnerabilite: Mapped[str] = mapped_column(String(250), default="")  # motif « Autre »
+    priorite_forcee: Mapped[str] = mapped_column(String(12), default="")  # "", prioritaire, standard
+    resume: Mapped[str] = mapped_column(Text, default="")
+    transcription: Mapped[str] = mapped_column(Text, default="")
+    pris_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateur.id"))
+    pris_le: Mapped[datetime | None] = mapped_column(DateTime)
+    essais: Mapped[int] = mapped_column(Integer, default=0)  # rappels sans réponse
+    dernier_essai: Mapped[datetime | None] = mapped_column(DateTime)
+    demande_id: Mapped[int | None] = mapped_column(Integer)
+    menage_id: Mapped[int | None] = mapped_column(Integer)
+    clos_le: Mapped[datetime | None] = mapped_column(DateTime)
+    motif_cloture: Mapped[str] = mapped_column(String(120), default="")
+    commentaire_cloture: Mapped[str] = mapped_column(String(250), default="")
+    historique: Mapped[list] = mapped_column(JSON, default=list)  # [{"date", "auteur", "texte"}]
+
+    pris_par = relationship("Utilisateur")
+
+    @property
+    def numero(self):
+        return f"M-{self.id:04d}"
+
+    @staticmethod
+    def _age(p: dict):
+        t = aujourdhui()
+        d = _date_iso(p.get("date_naissance"))
+        if d:
+            return t.year - d.year - ((t.month, t.day) < (d.month, d.day))
+        if str(p.get("annee_naissance") or "").isdigit():
+            return t.year - int(p["annee_naissance"])
+        return None
+
+    @property
+    def membres(self) -> list[dict]:
+        return [{**p, "age": self._age(p)} for p in (self.personnes or [])]
+
+    @property
+    def principal(self) -> dict:
+        m = self.membres
+        return m[0] if m else {}
+
+    @property
+    def mineurs(self) -> list[dict]:
+        return [p for p in self.membres if p["age"] is not None and p["age"] < 18]
+
+    @property
+    def composition(self) -> str:
+        n_min = len(self.mineurs)
+        n_ad = len(self.membres) - n_min
+        if not n_ad and n_min:
+            return "Mineur isolé" if n_min == 1 else f"{n_min} mineurs isolés"
+        txt = f"{n_ad} adulte{'s' if n_ad > 1 else ''}" if n_ad else "—"
+        return txt + (f" + {n_min} enfant{'s' if n_min > 1 else ''}" if n_min else "")
+
+    @property
+    def motifs(self) -> list[str]:
+        """Situations prioritaires déclarées (urgence vitale, grossesse, mineur, handicap, autre)."""
+        m = ["Urgence vitale"] if self.urgence_vitale else []
+        for p in self.membres:
+            if p.get("enceinte"):
+                terme = _date_iso(p.get("date_terme"))
+                m.append("Grossesse" + (f" (terme {terme:%d/%m/%Y})" if terme else ""))
+        mineurs = self.mineurs
+        if mineurs:
+            ages = ", ".join("moins d'1 an" if p["age"] == 0 else f"{p['age']} an{'s' if p['age'] > 1 else ''}"
+                             for p in mineurs)
+            if len(mineurs) == len(self.membres):
+                m.append(f"Mineur{'s' if len(mineurs) > 1 else ''} isolé{'s' if len(mineurs) > 1 else ''} ({ages})")
+            else:
+                m.append(f"Enfant{'s' if len(mineurs) > 1 else ''} mineur{'s' if len(mineurs) > 1 else ''} ({ages})")
+        for p in self.membres:
+            if p.get("pmr") or p.get("handicap"):
+                m.append("Handicap" + (f" ({p['handicap']})" if p.get("handicap") else ""))
+        if self.autre_vulnerabilite:
+            m.append(f"Autre : {self.autre_vulnerabilite}")
+        return m
+
+    @property
+    def prioritaire(self) -> bool:
+        if self.priorite_forcee:
+            return self.priorite_forcee == "prioritaire"
+        return bool(self.motifs)
+
+    @property
+    def est_urgence(self) -> bool:
+        return self.urgence_vitale and self.prioritaire
+
+    @property
+    def groupe(self) -> str:
+        return "urgence" if self.est_urgence else "prioritaire" if self.prioritaire else "standard"
+
+    @property
+    def langue_detail(self) -> str:
+        parts = [self.langue or "Langue non précisée"]
+        if self.niveau_francais == "Quelques mots":
+            parts.append("peu de français")
+        elif self.niveau_francais == "Aucun":
+            parts.append("pas de français")
+        if self.interprete:
+            parts.append("interprète")
+        return " · ".join(parts)
+
+    @property
+    def saisie_en_cours(self) -> bool:
+        """Fiche et demande créées par un écoutant, demande pas encore enregistrée."""
+        return self.statut == R.MIKI_A_RAPPELER and self.demande_id is not None
+
+    @property
+    def verrou_actif(self) -> bool:
+        if not self.pris_par_id or not self.pris_le:
+            return False
+        return self.saisie_en_cours or maintenant() - self.pris_le < timedelta(minutes=R.MIKI_VERROU_MINUTES)
+
+
 class Message(Base):
     """« Messages à l'attention des utilisateurs » sur la page d'accueil."""
     __tablename__ = "message"

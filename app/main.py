@@ -13,8 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from .db import Base, engine
-from .routes import accueil, demandes, menages, structures
-from .web import NonConnecte
+from .routes import accueil, demandes, menages, miki, structures
+from .web import MikiDesactive, NonConnecte, flash
 
 Base.metadata.create_all(engine)
 
@@ -29,5 +29,11 @@ async def _non_connecte(request: Request, exc: NonConnecte):
     return RedirectResponse("/connexion", status_code=303)
 
 
-for r in (accueil, menages, demandes, structures):
+@app.exception_handler(MikiDesactive)
+async def _miki_desactive(request: Request, exc: MikiDesactive):
+    flash(request, "Le mode MIKI est désactivé.", "info")
+    return RedirectResponse("/", status_code=303)
+
+
+for r in (accueil, menages, demandes, structures, miki):
     app.include_router(r.router)

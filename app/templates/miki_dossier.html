@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block titre %}Pré-dossier MIKI {{ d.numero }}{% endblock %}
+{% block contenu %}
+{# Pré-dossier MIKI — propre à la copie de test : n'existe pas dans le SI SIAO officiel. #}
+{% set moi = d.verrou_actif and d.pris_par_id == user.id %}
+{% set admin = user.profil in R.PROFILS_ADMIN %}
+{% set ouvert = d.statut == R.MIKI_A_RAPPELER %}
+{% macro verif(champ) %}{% if champ in d.a_verifier %} <span class="miki-verif">à vérifier</span>{% endif %}{% endmacro %}
+
+<p class="fr-mb-2w"><a class="fr-link fr-icon-arrow-left-line fr-link--icon-left" href="/">Retour à la file d'attente</a></p>
+
+<div class="siao-menage-entete">
+  <div>
+    <h1 class="fr-h2 miki-titre"><span class="miki-badge">MIKI</span> Pré-dossier {{ d.numero }}</h1>
+    <div class="siao-menage-sous">{{ (d.principal.nom or '?')|upper }} {{ d.principal.prenom }} · {{ d.composition }}</div>
+  </div>
+  <div class="siao-entete-droite">
+    {% if d.est_urgence %}<span class="miki-groupe miki-groupe--urgence">Urgence vitale</span>
+    {% elif d.prioritaire %}<span class="miki-groupe miki-groupe--prio">Prioritaire</span>
+    {% else %}<span class="miki-groupe">Par ancienneté</span>{% endif %}
+    <div class="siao-maj fr-mt-1w">Premier appel le {{ d.premier_appel|dt }}{% if ouvert %} · attend depuis {{ (maintenant - d.premier_appel)|duree }}{% endif %}</div>
+  </div>
+</div>
+
+{# ------------------------------------------------ Rappel #}
+<div class="miki-rappel">
+{% if d.statut == R.MIKI_TRANSMIS %}
+  <p class="fr-mb-0"><b>Transmis au SI SIAO.</b> Demande 115 N° <a href="/demandes/{{ d.demande_id }}">{{ d.demande_id }}</a> · <a href="/menages/{{ d.menage_id }}">fiche ménage {{ d.menage_id }}</a></p>
+{% elif d.statut == R.MIKI_CLOS %}
+  <p class="fr-mb-0"><b>Pré-dossier clos</b> le {{ d.clos_le|dt }} : {{ d.motif_cloture }}{% if d.commentaire_cloture %} — {{ d.commentaire_cloture }}{% endif %}</p>
+{% else %}
+  <div class="miki-rappel__tel">
+    <span class="fr-icon-phone-fill" aria-hidden="true"></span>
+    <span>Numéro à rappeler</span>
+    <b>{{ d.telephone|tel or 'Numéro masqué' }}</b>{{ verif('telephone') }}
+  </div>
+  {% if d.saisie_en_cours %}
+    <p class="fr-mb-0">Personne jointe : demande 115 N° <a href="/demandes/{{ d.demande_id }}">{{ d.demande_id }}</a> en cours de saisie par {{ d.pris_par.nom_complet if d.pris_par else '—' }}.</p>
+  {% elif moi %}
+    <p class="miki-rappel__etat">Rappel en cours par vous depuis {{ d.pris_le.strftime('%H:%M') }}. Le dossier est réservé {{ R.MIKI_VERROU_MINUTES }} minutes.</p>
+    <form method="post" action="/miki/{{ d.id }}/transmettre" class="miki-transmettre">
+      <h2 class="fr-h5 fr-mb-1w">La personne est jointe ?</h2>
+      <p class="fr-text--sm">Un clic ouvre un appel sortant et crée la fiche et la demande 115, pré-remplies avec ce pré-dossier. Vous vérifiez sur l'écran habituel de la demande, puis vous choisissez la réponse.</p>
+      {% if proches %}
+      <fieldset class="fr-fieldset">
+        <legend class="fr-fieldset__legend fr-text--regular">Des fiches proches existent déjà dans le SI SIAO. MIKI ne fusionne jamais : choisissez.</legend>
+        {% for m, p, raison in proches %}
+        <div class="fr-fieldset__element"><div class="fr-radio-group">
+          <input type="radio" id="cible{{ loop.index }}" name="menage" value="{{ m.id }}" required {% if m.id == d.menage_id %}checked{% endif %}>
+          <label class="fr-label" for="cible{{ loop.index }}">Relier au ménage ID {{ m.id }} : {{ p.nom_affiche }}{% if p.date_naissance %}, né(e) le {{ p.date_naissance|d }}{% endif %}
+            <span class="fr-hint-text">{{ raison }} — <a href="/menages/{{ m.id }}" target="_blank" rel="noopener">voir la fiche</a></span></label>
+        </div></div>
+        {% endfor %}
+        <div class="fr-fieldset__element"><div class="fr-radio-group">
+          <input type="radio" id="cible0" name="menage" value="nouveau" required>
+          <label class="fr-label" for="cible0">Aucune de ces fiches : créer un nouveau ménage</label>
+        </div></div>
+      </fieldset>
+      {% else %}<input type="hidden" name="menage" value="nouveau">{% endif %}
+      <button class="fr-btn" type="submit">Joint : créer la fiche et la demande 115</button>
+    </form>
+    <div class="siao-actions">
+      <form method="post" action="/miki/{{ d.id }}/injoignable"><button class="siao-btn" type="submit">Injoignable</button></form>
+      <form method="post" action="/miki/{{ d.id }}/liberer"><button class="siao-btn" type="submit">Remettre dans la file</button></form>
+    </div>
+  {% elif d.verrou_actif %}
+    <p class="miki-rappel__etat fr-mb-0">Rappel en cours par {{ d.pris_par.nom_complet }} depuis {{ d.pris_le.strftime('%H:%M') }}.</p>
+    {% if admin %}<form method="post" action="/miki/{{ d.id }}/liberer" class="fr-mt-1w"><button class="siao-btn" type="submit">Libérer le dossier</button></form>{% endif %}
+  {% else %}
+    {% if d.essais %}<p class="fr-text--sm">{{ d.essais }} rappel(s) sans réponse, dernier le {{ d.dernier_essai|dt }}.</p>{% endif %}
+    <form method="post" action="/miki/{{ d.id }}/prendre"><button class="fr-btn" type="submit">Prendre en charge et rappeler</button></form>
+  {% endif %}
+{% endif %}
+</div>
+
+{# ------------------------------------------------ Contenu du pré-dossier #}
+<div class="miki-grille">
+  <section class="siao-carte">
+    <h2 class="fr-h6">{% if d.prioritaire %}Pourquoi prioritaire{% else %}Classement{% endif %}</h2>
+    {% if d.motifs %}<ul class="fr-mb-1w">{% for m in d.motifs %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% else %}<p>Aucune situation prioritaire déclarée : ordre d'ancienneté.</p>{% endif %}
+    {% if d.urgence_detail %}<p class="miki-urgence-detail">{{ d.urgence_detail }}</p>{% endif %}
+    {% if d.priorite_forcee %}<p class="fr-text--sm">Classement corrigé par le coordinateur : {{ 'prioritaire' if d.priorite_forcee == 'prioritaire' else 'par ancienneté' }}.</p>{% endif %}
+    {% if admin and ouvert %}
+    <details class="fr-mt-2w"><summary class="fr-text--sm">Corriger le classement</summary>
+      <form method="post" action="/miki/{{ d.id }}/priorite" class="fr-mt-1w">
+        <div class="fr-select-group"><label class="fr-label" for="choix">Classement</label>
+          <select class="fr-select" id="choix" name="choix">
+            <option value="" {% if not d.priorite_forcee %}selected{% endif %}>Automatique (selon les situations déclarées)</option>
+            <option value="prioritaire" {% if d.priorite_forcee == 'prioritaire' %}selected{% endif %}>Prioritaire</option>
+            <option value="standard" {% if d.priorite_forcee == 'standard' %}selected{% endif %}>Par ancienneté</option>
+          </select></div>
+        <div class="fr-input-group"><label class="fr-label" for="motif-prio">Motif de la correction</label>
+          <input class="fr-input" id="motif-prio" name="motif" maxlength="200"></div>
+        <button class="fr-btn fr-btn--secondary fr-btn--sm" type="submit">Enregistrer</button>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="siao-carte">
+    <h2 class="fr-h6">Identité déclarée</h2>
+    <dl class="siao-lecture">
+      <dt>Nom</dt><dd>{{ (d.principal.nom or '—')|upper }}{{ verif('nom') }}</dd>
+      <dt>Prénom</dt><dd>{{ d.principal.prenom or '—' }}{{ verif('prenom') }}</dd>
+      <dt>Sexe</dt><dd>{{ d.principal.sexe or '—' }}</dd>
+      <dt>Date de naissance</dt><dd>{% if d.principal.date_naissance %}{{ d.principal.date_naissance|isodate }}{% elif d.principal.annee_naissance %}{{ d.principal.annee_naissance }} (année seule){% else %}—{% endif %}{% if d.principal.age is number %} · {{ d.principal.age }} ans{% endif %}{{ verif('date_naissance') }}</dd>
+    </dl>
+  </section>
+
+  <section class="siao-carte">
+    <h2 class="fr-h6">Langue</h2>
+    <dl class="siao-lecture">
+      <dt>Langue parlée</dt><dd><b>{{ d.langue or 'Non précisée' }}</b></dd>
+      <dt>Niveau de français</dt><dd>{{ d.niveau_francais or '—' }}</dd>
+      <dt>Interprète nécessaire</dt><dd>{{ 'Oui' if d.interprete else 'Non' }}</dd>
+    </dl>
+  </section>
+
+  <section class="siao-carte">
+    <h2 class="fr-h6">Situation</h2>
+    <dl class="siao-lecture">
+      <dt>Où dort la personne</dt><dd>{{ d.adresse or '—' }}{% if d.ville %}, {{ d.code_postal }} {{ d.ville }}{% endif %}{{ verif('adresse') }}</dd>
+      <dt>Source / Appelant</dt><dd>{{ d.source }}</dd>
+      <dt>Animal</dt><dd>{% if d.animal == 'Oui' %}Oui{% for a, n in d.animaux.items() %} · {{ n }} {{ a|lower }}{% endfor %}{% else %}{{ d.animal or '—' }}{% endif %}</dd>
+      <dt>Appels à MIKI</dt><dd>{{ d.nb_appels }} (dernier le {{ d.dernier_appel|dt }})</dd>
+      <dt>Rappels sans réponse</dt><dd>{{ d.essais }}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="siao-carte">
+  <h2 class="fr-h6">Ménage déclaré ({{ d.composition }})</h2>
+  <div class="siao-table-wrap"><table class="siao-table">
+    <thead><tr><th>Nom</th><th>Prénom</th><th>Sexe</th><th>Âge</th><th>Particularités</th></tr></thead>
+    <tbody>{% for p in d.membres %}<tr>
+      <td>{{ (p.nom or '—')|upper }}</td><td>{{ p.prenom or '—' }}</td><td>{{ p.sexe or '—' }}</td>
+      <td>{% if p.age is none %}—{% elif p.age == 0 %}moins d'1 an{% else %}{{ p.age }} an{{ 's' if p.age > 1 }}{% endif %}</td>
+      <td>{% if p.enceinte %}Grossesse{% if p.date_terme %}, terme le {{ p.date_terme|isodate }}{% endif %}. {% endif %}{% if p.handicap %}Handicap : {{ p.handicap }}. {% endif %}{% if p.pmr %}PMR.{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="siao-carte">
+  <h2 class="fr-h6">Résumé de MIKI</h2>
+  <p>{{ d.resume or '—' }}</p>
+  {% if d.transcription %}
+  <details><summary class="fr-text--sm">Voir la transcription du dernier appel</summary>
+    <div class="miki-transcription">{{ d.transcription }}</div>
+  </details>
+  {% endif %}
+</section>
+
+{% if proches and not moi and ouvert %}
+<section class="siao-carte">
+  <h2 class="fr-h6">Fiches proches dans le SI SIAO</h2>
+  <ul>{% for m, p, raison in proches %}<li><a href="/menages/{{ m.id }}">Ménage ID {{ m.id }} : {{ p.nom_affiche }}</a>{% if p.date_naissance %}, né(e) le {{ p.date_naissance|d }}{% endif %} — {{ raison }}</li>{% endfor %}</ul>
+  <p class="fr-text--sm">Vous choisirez la bonne fiche après avoir joint la personne.</p>
+</section>
+{% endif %}
+
+<section class="siao-carte">
+  <h2 class="fr-h6">Historique du pré-dossier</h2>
+  <ul class="miki-historique">{% for h in d.historique|reverse %}<li><span>{{ h.date }}</span> <b>{{ h.auteur }}</b> — {{ h.texte }}</li>{% endfor %}</ul>
+</section>
+
+{% if ouvert and not d.saisie_en_cours and (not d.verrou_actif or moi) %}
+<details class="siao-carte">
+  <summary>Clore le pré-dossier</summary>
+  <form method="post" action="/miki/{{ d.id }}/clore" class="fr-mt-2w">
+    <div class="fr-select-group"><label class="fr-label" for="motif-cloture">Motif <span class="siao-requis">*</span></label>
+      <select class="fr-select" id="motif-cloture" name="motif" required>
+        <option value="" selected disabled>Sélectionnez un motif</option>
+        {% for m in R.MIKI_MOTIFS_CLOTURE %}<option>{{ m }}</option>{% endfor %}
+      </select></div>
+    <div class="fr-input-group"><label class="fr-label" for="commentaire-cloture">Commentaire</label>
+      <input class="fr-input" id="commentaire-cloture" name="commentaire" maxlength="250"></div>
+    <button class="fr-btn fr-btn--secondary" type="submit">Clore</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

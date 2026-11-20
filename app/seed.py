@@ -10,8 +10,8 @@ from .db import DB_PATH, Base, SessionLocal, engine
 from . import referentiels as R
 from . import services as S
 from .horloge import aujourdhui, jour_cycle, maintenant, regler_decalage
-from .models import (Demande, GroupePlaces, LigneReponse, Menage, Message, Note, Structure,
-                     Territoire, Utilisateur)
+from .models import (Demande, DossierMiki, GroupePlaces, LigneReponse, Menage, Message, Note,
+                     Structure, Territoire, Utilisateur)
 
 
 def remplir():
@@ -69,6 +69,8 @@ def remplir():
     u2 = Utilisateur(prenom="Samir", nom="Benali", territoire_id=t.id, structure_id=chu.id,
                      profils=[R.GESTIONNAIRE_STRUCTURE])
     db.add_all([u1, u2])
+    db.flush()
+    ecoutants(db, t)
     db.add_all([
         Message(date=maintenant() - timedelta(days=2),
                 texte="Bienvenue sur l'<b>environnement de test du SI SIAO</b>. Il s'agit d'un environnement "
@@ -143,8 +145,113 @@ def remplir():
         l.date_entree, l.nuits, l.date_fin = j - timedelta(days=3), 2, j + timedelta(days=1)
         l.renouv_perm, l.nb_renouvellements = True, 1
 
+    dossiers_miki(db, t)
     db.commit()
     db.close()
+
+
+ECOUTANTS = [("Léa", "Dupont"), ("Thomas", "Leroy"), ("Nora", "Belkacem")]
+
+
+def ecoutants(db, t) -> int:
+    """Comptes écoutants fictifs supplémentaires (profil Écoutant seul), ajoutés s'ils manquent."""
+    n = 0
+    for prenom, nom in ECOUTANTS:
+        if not db.query(Utilisateur).filter_by(prenom=prenom, nom=nom, territoire_id=t.id).count():
+            db.add(Utilisateur(prenom=prenom, nom=nom, territoire_id=t.id, profils=[R.ECOUTANT]))
+            n += 1
+    db.flush()
+    return n
+
+
+def dossiers_miki(db, t):
+    """Pré-dossiers fictifs de la file d'attente MIKI (assistant vocal du 115).
+
+    Ils passent par la même fonction que les vrais appels (miki.enregistrer_appel), puis on
+    vieillit le premier appel pour illustrer l'ancienneté. Noms et numéros inventés.
+    """
+    from . import miki as M
+
+    now, j = maintenant(), aujourdhui()
+    il_y_a = lambda **kw: now - timedelta(**kw)
+    ne_le = lambda annees, jours=0: (j - timedelta(days=round(365.25 * annees) + jours)).isoformat()
+
+    def dossier(premier, dernier, nb_appels, essais=0, **donnees):
+        d = M.enregistrer_appel(db, t.id, donnees, quand=dernier, forcer=True)
+        d.premier_appel, d.nb_appels, d.essais = premier, nb_appels, essais
+        d.dernier_essai = dernier + timedelta(minutes=30) if essais else None
+        d.historique = [
+            {"date": premier.strftime("%d/%m/%Y %H:%M"), "auteur": "MIKI (assistant vocal)",
+             "texte": "Premier appel : pré-dossier créé"}]
+        if nb_appels > 1:
+            d.historique = d.historique + [
+                {"date": dernier.strftime("%d/%m/%Y %H:%M"), "auteur": "MIKI (assistant vocal)",
+                 "texte": f"Appel n° {nb_appels} : dossier complété, ancienneté conservée"}]
+        if essais:
+            d.historique = d.historique + [
+                {"date": d.dernier_essai.strftime("%d/%m/%Y %H:%M"), "auteur": "Camille Martin",
+                 "texte": f"Injoignable (essai n° {essais}) : le dossier reste dans la file avec son ancienneté"}]
+        return d
+
+    dossier(il_y_a(minutes=40), il_y_a(minutes=40), 1,
+            telephone="0600000101", source="Usager", langue="Français", niveau_francais="Courant",
+            personnes=[dict(nom="MODELE", prenom="Inès", sexe="Femme", date_naissance=ne_le(34, 20))],
+            adresse="Rue de l'Exemple", ville="Saint-Denis", code_postal="93200", animal="Non",
+            urgence_vitale=True,
+            urgence_detail="Violences en cours au moment de l'appel : transférée au 17 pendant l'appel.",
+            resume="A quitté le domicile conjugal ce soir après des violences. Transférée au 17 "
+                   "pendant l'appel. Demande une mise à l'abri pour la nuit.",
+            transcription="MIKI : 115, bonsoir, je suis MIKI, l'assistant du 115. Êtes-vous en sécurité ?\n"
+                          "Appelante : Non… il est encore là, dehors.\n"
+                          "MIKI : Je vous mets tout de suite en relation avec la police, restez en ligne.")
+    dossier(il_y_a(days=2, hours=4), il_y_a(hours=1, minutes=10), 5,
+            telephone="06 00 00 01 02", source="Usager", langue="Français", niveau_francais="Courant",
+            personnes=[dict(nom="DEMO", prenom="Sarah", sexe="Femme", date_naissance="1995-03-12",
+                            enceinte=True, date_terme=(j + timedelta(days=30)).isoformat()),
+                       dict(nom="DEMO", prenom="Noé", sexe="Homme", date_naissance=ne_le(2, 95))],
+            a_verifier=["nom"], adresse="Gare du Nord", ville="Paris", code_postal="75010", animal="Non",
+            resume="Enceinte de 8 mois avec son fils de 2 ans. Dort dans le hall de la gare depuis "
+                   "trois nuits. Nom épelé avec difficulté.",
+            transcription="MIKI : Pouvez-vous épeler votre nom ?\nAppelante : D… E… M… O.\n"
+                          "MIKI : Où allez-vous dormir ce soir ?\nAppelante : À la gare, encore.")
+    dossier(il_y_a(days=1, hours=2), il_y_a(hours=5), 3,
+            telephone="0600000104", source="Usager", langue="Anglais", niveau_francais="Quelques mots",
+            personnes=[dict(nom="EXEMPLE", prenom="Fatou", sexe="Femme", date_naissance="1990-02-17"),
+                       dict(nom="EXEMPLE", prenom="Moussa", sexe="Homme", date_naissance="1986-10-03"),
+                       dict(nom="EXEMPLE", prenom="Awa", sexe="Femme", date_naissance=ne_le(8, 40)),
+                       dict(nom="EXEMPLE", prenom="Ibrahim", sexe="Homme", date_naissance=ne_le(5, 10)),
+                       dict(nom="EXEMPLE", prenom="Mariam", sexe="Femme", date_naissance=ne_le(1, 60))],
+            adresse="Square Imaginaire", ville="Paris", code_postal="75019", animal="Non",
+            resume="Famille de cinq personnes dont trois enfants. Hébergée chez un compatriote "
+                   "jusqu'à hier. Le père parle anglais.")
+    dossier(il_y_a(hours=6), il_y_a(hours=6), 1,
+            telephone="0600000103", source="Usager", langue="Arabe", niveau_francais="Quelques mots",
+            interprete=True,
+            personnes=[dict(nom="SPECIMEN", prenom="Marc", sexe="Homme", annee_naissance=j.year - 55,
+                            pmr=True, handicap="fauteuil roulant")],
+            a_verifier=["nom", "date_naissance"], adresse="Porte de la Chapelle", ville="Paris",
+            code_postal="75018", animal="Non",
+            resume="En fauteuil roulant, à la rue depuis une semaine après une expulsion. Ne "
+                   "connaît que son année de naissance.")
+    dossier(il_y_a(hours=3), il_y_a(minutes=50), 2,
+            telephone="0600000105", source="Tiers", langue="Dari", niveau_francais="Aucun",
+            interprete=True,
+            personnes=[dict(nom="PROTO", prenom="Ahmed", sexe="Homme", date_naissance=ne_le(67, 100))],
+            adresse="Gare de l'Est", ville="Paris", code_postal="75010", animal="Non",
+            autre_vulnerabilite="Sortie d'hospitalisation hier, traitement en cours",
+            resume="Appel passé par un passant qui traduit. Sorti de l'hôpital hier, traitement "
+                   "en cours.")
+    dossier(il_y_a(days=5, hours=1), il_y_a(hours=20), 9, essais=1,
+            telephone="0600000106", source="Usager", langue="Français", niveau_francais="Courant",
+            personnes=[dict(nom="FICTIF", prenom="Jean", sexe="Homme", date_naissance="1974-06-21")],
+            adresse="Place de la République", ville="Paris", code_postal="75011", animal="Oui",
+            animaux={"Chien": 1},
+            resume="Seul avec son chien. À la rue depuis un mois.")
+    dossier(il_y_a(days=3, hours=5), il_y_a(hours=2), 7,
+            telephone="0600000107", source="Usager", langue="Français", niveau_francais="Courant",
+            personnes=[dict(nom="EXEMPLE", prenom="Paul", sexe="Homme", date_naissance="1958-09-30")],
+            adresse="Parking Imaginaire", ville="Paris", code_postal="75012", animal="Non",
+            resume="Connu du 115. Dort dans un parking. Rappelle chaque jour.")
 
 
 if __name__ == "__main__":
@@ -154,6 +261,14 @@ if __name__ == "__main__":
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         if db.query(Territoire).count():
+            t = db.query(Territoire).first()
+            if ecoutants(db, t):  # base créée avant l'ajout des comptes écoutants
+                db.commit()
+                print("Comptes écoutants fictifs ajoutés.")
+            if not db.query(DossierMiki).count():  # base créée avant le mode MIKI
+                dossiers_miki(db, t)
+                db.commit()
+                print("Pré-dossiers MIKI fictifs ajoutés à la file d'attente.")
             print("Base déjà remplie (utilisez --reset pour repartir de zéro).")
             sys.exit(0)
     remplir()

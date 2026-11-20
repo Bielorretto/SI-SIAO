@@ -2,18 +2,22 @@
 import os, re, tempfile
 from datetime import timedelta
 
-os.environ["SISIAO_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+if os.environ.get("SISIAO_TEST") != "1":  # base temporaire, partagée entre fichiers de tests
+    os.environ["SISIAO_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+    os.environ["SISIAO_TEST"] = "1"
 
 from fastapi.testclient import TestClient
 from app import seed, horloge
 from app.main import app
 from app.db import SessionLocal
-from app.models import Demande, Personne, GroupePlaces, Appel
+from app.models import Demande, Personne, GroupePlaces, Appel, Territoire
 from app import referentiels as R
 
 horloge.FICHIER = horloge.FICHIER.parent / "horloge_test.json"
 horloge.regler_decalage(timedelta())
-seed.remplir()
+with SessionLocal() as _db:  # base partagée avec les autres fichiers de tests
+    if not _db.query(Territoire).count():
+        seed.remplir()
 c = TestClient(app)
 
 

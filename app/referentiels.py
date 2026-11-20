@@ -138,3 +138,21 @@ DISPOSITIFS_115 = ["Structure hébergement", "Hôtel"]  # [OFFICIEL]
 MOTIFS_FERMETURE = [  # [OFFICIEL] (article groupes de places)
     "Sinistre", "Dégradation ou vol", "Travaux", "Perte de clés", "Délai de vacance", "Autre",
 ]
+
+# --- Mode MIKI ------------------------------------------------------------- [PROPRE À LA COPIE]
+# MIKI, l'assistant vocal de pré-accueil du 115, n'existe pas dans le SI SIAO officiel.
+MIKI_A_RAPPELER, MIKI_TRANSMIS, MIKI_CLOS = "A_RAPPELER", "TRANSMIS", "CLOS"
+MIKI_VERROU_MINUTES = 30        # « Prendre en charge » verrouille le dossier pendant 30 min
+MIKI_ESSAIS_SIGNALEMENT = 3     # au-delà, le dossier est signalé (jamais supprimé)
+MIKI_NIVEAUX_FRANCAIS = ["Courant", "Quelques mots", "Aucun"]
+MIKI_MOTIFS_CLOTURE = [
+    "Solution trouvée par la personne", "Plus de besoin d'hébergement",
+    "Doublon d'un autre pré-dossier", "Changement de département",
+    "Injoignable depuis plusieurs jours", "Autre",
+]
+MIKI_CONTACT_PAR_SOURCE = {"Usager": "Particulier", "Tiers": "Tiers", "Maraude": "Maraude"}
+# Priorité proposée dans la demande 115. Les priorités 1 à 5 sont définies localement par
+# chaque SIAO : correspondance à adapter au territoire.
+MIKI_PRIORITE_SIAO = {"urgence": "1", "prioritaire": "2", "standard": ""}
+MIKI_CHAMPS = {"nom": "nom", "prenom": "prénom", "date_naissance": "date de naissance",
+               "telephone": "téléphone", "adresse": "lieu où dort la personne"}

@@ -9,6 +9,7 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import miki as M
 from .. import referentiels as R
 from .. import services as S
 from ..db import get_db
@@ -24,14 +25,14 @@ router = APIRouter()
 
 @router.get("/connexion")
 def connexion(request: Request, db: Session = Depends(get_db)):
-    users = db.scalars(select(Utilisateur).order_by(Utilisateur.id)).all()
+    users = [u for u in db.scalars(select(Utilisateur).order_by(Utilisateur.id)).all() if not M.est_miki(u)]
     return rendre(request, "connexion.html", db, None, utilisateurs=users)
 
 
 @router.post("/connexion")
 def connexion_post(request: Request, uid: int = Form(...), db: Session = Depends(get_db)):
     user = db.get(Utilisateur, uid)
-    if user:
+    if user and not M.est_miki(user):
         request.session.clear()
         request.session.update(uid=user.id, profil=user.profils[0])
     return rediriger("/")
@@ -121,10 +122,12 @@ def tableaux(db: Session, user) -> list[dict]:
         groupes.append({"titre": "Demandes d'hébergement (50 plus récentes)", "categories": heb})
 
     if p in E_C_A:
-        appels = db.scalars(select(Appel).where(Appel.territoire_id == user.territoire_id,
-                                                Appel.debut >= borne, Appel.menage_id.is_(None),
-                                                Appel.fin.is_not(None))
-                            .order_by(Appel.debut.desc()).limit(50)).all()
+        q_appels = select(Appel).where(Appel.territoire_id == user.territoire_id,
+                                       Appel.debut >= borne, Appel.menage_id.is_(None),
+                                       Appel.fin.is_not(None))
+        if not M.actif(db, user.territoire_id):  # « avant » : MIKI ne décroche pas
+            q_appels = q_appels.where(Appel.utilisateur_id.not_in(M.ids_utilisateurs_miki()))
+        appels = db.scalars(q_appels.order_by(Appel.debut.desc()).limit(50)).all()
         cycle = db.scalars(base.where(Demande.cree_le >= borne).order_by(Demande.cree_le)).all()
         vus, reiter = set(), []
         for d in cycle:
@@ -183,10 +186,13 @@ def tableaux(db: Session, user) -> list[dict]:
 
 
 @router.get("/")
-def accueil(request: Request, db: Session = Depends(get_db), user=Depends(utilisateur)):
+def accueil(request: Request, langue: str = "", db: Session = Depends(get_db), user=Depends(utilisateur)):
     messages = db.scalars(select(Message).order_by(Message.date.desc()).limit(4)).all()
+    # File d'attente MIKI (propre à la copie) : écoutants, coordinateurs, administrateurs 115.
+    file_miki = M.file_attente(db, user, langue) \
+        if user.profil in R.PROFILS_APPEL and M.actif(db, user.territoire_id) else None
     return rendre(request, "accueil.html", db, user, groupes=tableaux(db, user), messages=messages,
-                  onglet_nav="accueil")
+                  file_miki=file_miki, onglet_nav="accueil")
 
 
 def xlsx(nom: str, colonnes: list[str], lignes: list[list]) -> StreamingResponse:
@@ -281,8 +287,11 @@ def indicateurs(request: Request, debut: str = "", fin: str = "", db: Session = 
     d1 = datetime.fromisoformat(debut) if debut else maintenant().replace(day=1, hour=0, minute=0)
     d2 = datetime.fromisoformat(fin) + timedelta(days=1) if fin else maintenant() + timedelta(days=1)
     t = user.territoire_id
-    appels = db.scalar(select(func.count(Appel.id)).where(Appel.territoire_id == t,
-                                                          Appel.debut >= d1, Appel.debut < d2))
+    q_appels = select(func.count(Appel.id)).where(Appel.territoire_id == t,
+                                                  Appel.debut >= d1, Appel.debut < d2)
+    if not M.actif(db, t):  # « avant » : les appels décrochés par MIKI ne sont pas comptés
+        q_appels = q_appels.where(Appel.utilisateur_id.not_in(M.ids_utilisateurs_miki()))
+    appels = db.scalar(q_appels)
     dem = db.scalars(select(Demande).where(Demande.territoire_id == t, Demande.enregistree.is_(True),
                                            Demande.cree_le >= d1, Demande.cree_le < d2)).all()
     par_statut: dict[str, int] = {}

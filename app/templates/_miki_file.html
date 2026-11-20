@@ -1,0 +1,52 @@
+{# File d'attente MIKI — propre à la copie de test : n'existe pas dans le SI SIAO officiel. #}
+{% macro etat(d) -%}
+  {% if d.verrou_actif %}<span class="miki-etat miki-etat--encours">{{ 'Saisie' if d.saisie_en_cours else 'Rappel' }} en cours — {{ d.pris_par.nom_complet }}</span>
+  {%- elif d.essais >= R.MIKI_ESSAIS_SIGNALEMENT %}<span class="miki-etat miki-etat--alerte">{{ d.essais }} essais sans réponse</span>
+  {%- elif d.essais %}<span class="miki-etat">Injoignable ×{{ d.essais }}</span>
+  {%- else %}À rappeler{% endif %}
+{%- endmacro %}
+{% macro motifs(d) -%}
+  {% if d.prioritaire %}
+    {% for m in d.motifs %}<span class="miki-motif{% if m == 'Urgence vitale' %} miki-motif--urgence{% endif %}">{{ m }}</span>{% else %}<span class="miki-motif">Prioritaire (coordinateur)</span>{% endfor %}
+  {%- else %}—{% endif %}
+{%- endmacro %}
+<section class="miki-file" aria-labelledby="miki-file-titre">
+  <div class="miki-file__entete">
+    <h2 class="miki-file__titre" id="miki-file-titre"><span class="miki-badge">MIKI</span> File d'attente MIKI</h2>
+    <span class="miki-file__compte">{{ f.total }} dossier(s) à rappeler</span>
+    {% if f.langues|length > 1 or f.langue %}
+    <form method="get" action="/" class="miki-file__filtre">
+      <label class="fr-label" for="miki-langue">Langue parlée</label>
+      <select class="fr-select" id="miki-langue" name="langue" onchange="this.form.submit()">
+        <option value="">Toutes les langues</option>
+        {% for l in f.langues %}<option {% if l == f.langue %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <noscript><button class="fr-btn fr-btn--sm" type="submit">Filtrer</button></noscript>
+    </form>
+    {% endif %}
+  </div>
+  <p class="miki-file__aide">Pré-dossiers constitués par l'assistant vocal MIKI. Les situations prioritaires passent devant, puis tout le reste ; dans chaque groupe, l'ordre est l'ancienneté depuis le premier appel. Cette file ne dépend pas du cycle.</p>
+  <div class="siao-table-wrap">
+  <table class="siao-table miki-table">
+    <thead><tr><th>Motif de priorité</th><th>Nom Prénom</th><th>Ménage</th><th>Langue</th><th>Attend depuis</th><th>Appels</th><th>État</th></tr></thead>
+    {% for titre, liste, vide in [("Prioritaires", f.prioritaires, "Aucun dossier prioritaire"), ("Par ancienneté", f.standard, "Aucun autre dossier")] %}
+    <tbody>
+      <tr class="miki-table__groupe"><th colspan="7" scope="colgroup">{{ titre }} ({{ liste|length }})</th></tr>
+      {% for d in liste %}
+      <tr data-href="/miki/{{ d.id }}" class="{% if d.est_urgence %}miki-urgence{% endif %}">
+        <td>{{ motifs(d) }}</td>
+        <td><a href="/miki/{{ d.id }}">{{ (d.principal.nom or '?')|upper }} {{ d.principal.prenom }}</a></td>
+        <td>{{ d.composition }}</td>
+        <td>{{ d.langue_detail }}</td>
+        <td>{{ (maintenant - d.premier_appel)|duree }}</td>
+        <td>{{ d.nb_appels }}</td>
+        <td>{{ etat(d) }}</td>
+      </tr>
+      {% else %}
+      <tr><td class="vide" colspan="7">{{ vide }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  </div>
+</section>

@@ -42,6 +42,18 @@
               <span class="siao-switch"><span></span></span>
               <span class="siao-muted">Insertion</span>
             </span>
+            {% if peut_appeler %}
+            <form method="post" action="/administration/miki" class="siao-inline">
+              <input type="hidden" name="actif" value="{{ '0' if miki_actif else '1' }}">
+              <input type="hidden" name="retour" value="{{ request.url.path }}">
+              <button type="submit" class="miki-interrupteur" role="switch" aria-checked="{{ 'true' if miki_actif else 'false' }}"
+                      title="Démonstration avant / après (propre à la copie) : {{ 'désactiver' if miki_actif else 'activer' }} MIKI pour tout le territoire">
+                <span class="miki-badge">MIKI</span>
+                <span class="miki-switch" aria-hidden="true"><span></span></span>
+                <span class="miki-interrupteur__etat">{{ 'Activé' if miki_actif else 'Désactivé' }}</span>
+              </button>
+            </form>
+            {% endif %}
             <form method="post" action="/profil" class="siao-profil">
               <select class="fr-select" name="profil" onchange="this.form.submit()" aria-label="Profil actif">
                 {% for p in user.profils %}
@@ -125,13 +137,15 @@
       <button type="button" class="fr-btn--close fr-btn" data-close {% if appel_a_qualifier %}disabled title="L'appel doit être qualifié"{% endif %}>Fermer</button>
     </form>
     <form method="post" action="/appel/qualifier">
+      {# Pré-remplie quand l'appel est déjà typé (rappel d'une personne de la file MIKI). #}
+      {% set aq = appel_a_qualifier or appel %}
       <input type="hidden" name="retour" value="{{ request.url.path }}">
       <h1 class="fr-h4">Appel</h1>
       <fieldset class="fr-fieldset">
         <legend class="fr-fieldset__legend fr-text--regular">Type d'appel</legend>
         {% for t in R.TYPES_APPEL %}
         <div class="fr-fieldset__element"><div class="fr-radio-group">
-          <input type="radio" id="ta{{ loop.index }}" name="type_appel" value="{{ t }}" required>
+          <input type="radio" id="ta{{ loop.index }}" name="type_appel" value="{{ t }}" required {% if aq and aq.type_appel == t %}checked{% endif %}>
           <label class="fr-label" for="ta{{ loop.index }}">{{ t }}</label>
         </div></div>
         {% endfor %}
@@ -139,15 +153,15 @@
       <div class="fr-select-group">
         <label class="fr-label" for="type_contact">Type de contact</label>
         <select class="fr-select" id="type_contact" name="type_contact" required>
-          <option value="" selected disabled>Sélectionnez une option</option>
-          {% for t in R.TYPES_CONTACT %}<option>{{ t }}</option>{% endfor %}
+          <option value="" {% if not (aq and aq.type_contact) %}selected{% endif %} disabled>Sélectionnez une option</option>
+          {% for t in R.TYPES_CONTACT %}<option {% if aq and aq.type_contact == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
         </select>
       </div>
       <fieldset class="fr-fieldset">
         <legend class="fr-fieldset__legend fr-text--regular">Motifs d'appel</legend>
         {% for m in R.MOTIFS_APPEL %}
         <div class="fr-fieldset__element"><div class="fr-checkbox-group">
-          <input type="checkbox" id="ma{{ loop.index }}" name="motifs" value="{{ m }}">
+          <input type="checkbox" id="ma{{ loop.index }}" name="motifs" value="{{ m }}" {% if aq and m in (aq.motifs or []) %}checked{% endif %}>
           <label class="fr-label" for="ma{{ loop.index }}">{{ m }}</label>
         </div></div>
         {% endfor %}
