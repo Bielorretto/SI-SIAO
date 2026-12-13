@@ -241,3 +241,36 @@ def test_interrupteur_avant_apres():
     r = c.post("/administration/miki", data={"actif": "1", "retour": "/"})
     assert 'aria-checked="true"' in r.text and "SPECIMEN Marc" in _file(r)
     assert "pré-dossier" in c.get(f"/demandes/{dem_id}").text
+
+
+def test_api_assistant_vocal():
+    """Ce qu'envoie miki/cascade/sisiao.py : pré-dossier en fin d'appel, places pendant l'appel."""
+    api = TestClient(app)
+    appel = {"telephone": "+33 6 00 00 77 77", "source": "Usager", "duree_secondes": 185,
+             "personnes": [{"nom": "TESTAPI", "prenom": "Lina", "sexe": "Femme", "annee_naissance": "1990",
+                            "enceinte": True}, {"annee_naissance": "2022"}, "pas un objet"],
+             "a_verifier": ["nom"], "langue": "Français", "niveau_francais": "Courant", "interprete": None,
+             "animal": "Non", "animaux": {}, "urgence_vitale": False, "resume": "Résumé de test.",
+             "transcription": "IA : Bonjour\nAppelant : Bonjour", "ville": "Saint-Denis", "code_postal": "93200999"}
+    r = api.post("/api/miki/appels", json=appel)
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["numero"].startswith("M-") and j["profil"] == "1 adulte + 1 enfant" and isinstance(j["places"], int)
+    with SessionLocal() as db:
+        d = db.query(DossierMiki).filter_by(telephone="0600007777").one()
+        assert d.principal["prenom"] == "Lina" and len(d.personnes) == 2 and d.code_postal == "93200"
+        assert d.prioritaire and db.get(Appel, d.appels_ids[-1]).fin - db.get(Appel, d.appels_ids[-1]).debut == timedelta(minutes=3)
+    # même numéro : le dossier est complété, pas dupliqué
+    assert api.post("/api/miki/appels", json=appel).json()["numero"] == j["numero"]
+    # places pendant l'appel
+    r = api.post("/api/miki/places", json={"adultes": 1, "ages_enfants": [3], "enfants": 1, "pmr": False})
+    assert r.status_code == 200 and r.json()["profil"] == "1 adulte + 1 enfant", r.text
+    assert isinstance(r.json()["disponible"], bool)
+    # refus : pas du JSON, mauvais jeton
+    assert api.post("/api/miki/appels", data={"telephone": "1"}).status_code == 415
+    os.environ["MIKI_JETON"] = "secret"
+    try:
+        assert api.post("/api/miki/places", json={"adultes": 1}).status_code == 403
+        assert api.post("/api/miki/places", json={"adultes": 1}, headers={"X-Miki-Jeton": "secret"}).status_code == 200
+    finally:
+        del os.environ["MIKI_JETON"]

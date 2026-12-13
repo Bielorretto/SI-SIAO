@@ -454,3 +454,61 @@ def transmettre(db: Session, d: DossierMiki, user, cible: str) -> Demande:
     _horodater(d, user.nom_complet, f"Personne jointe : fiche ménage {menage.id} et demande 115 "
                                     f"N° {dem.id} créées, en cours de saisie")
     return dem
+
+
+# ---------------------------------------------------------------- branchement de l'assistant vocal
+
+def places_compatibles(db: Session, territoire_id: int, taille: int, pmr: bool, animal: bool) -> int:
+    """Groupes de places 115 orientables ce soir pour ce ménage (nombre de groupes, pas de places)."""
+    # shortcut: ni public (femmes, familles) ni type de place, dont les listes sont [APPROX] ; à ajouter avec les vraies listes.
+    from .models import GroupePlaces, Structure
+    stmt = (select(GroupePlaces).join(Structure)
+            .where(Structure.territoire_id == territoire_id, Structure.actif.is_(True),
+                   GroupePlaces.type_groupe == "115"))
+    if pmr:
+        stmt = stmt.where(GroupePlaces.pmr.is_(True))
+    if animal:
+        stmt = stmt.where(Structure.accepte_animaux.is_(True))
+    return sum(1 for gp in db.scalars(stmt)
+               if gp.orientable and (gp.variable or gp.places_libres >= max(taille, 1)))
+
+
+def places_pour_profil(db: Session, territoire_id: int, profil: dict) -> dict:
+    """Réponse à MIKI pendant l'appel : y a-t-il des places pour ce ménage ? (profil tenu par le penseur)"""
+    entier = lambda v: int(v) if isinstance(v, (int, float)) and 0 <= v < 50 else 0
+    ages = profil.get("ages_enfants") if isinstance(profil.get("ages_enfants"), list) else []
+    adultes, enfants = entier(profil.get("adultes")), max(entier(profil.get("enfants")), len(ages))
+    n = places_compatibles(db, territoire_id, adultes + enfants, profil.get("pmr") is True,
+                           profil.get("animal") is True)
+    texte = f"{adultes} adulte{'s' if adultes > 1 else ''}" if adultes else "—"
+    texte += f" + {enfants} enfant{'s' if enfants > 1 else ''}" if enfants else ""
+    return {"disponible": n > 0, "profil": texte, "places": n}
+
+
+def _texte(v, n: int = 250):
+    return v.strip()[:n] if isinstance(v, str) else None
+
+
+def nettoyer_appel(brut: dict) -> dict:
+    """Données envoyées par l'assistant vocal (JSON non fiable) → champs attendus par enregistrer_appel."""
+    personnes = []
+    for p in brut.get("personnes") if isinstance(brut.get("personnes"), list) else []:
+        if isinstance(p, dict):
+            q = {k: _texte(p.get(k), 80) for k in ("nom", "prenom", "sexe", "date_naissance",
+                                                   "annee_naissance", "date_terme", "handicap")}
+            q.update({k: True for k in ("enceinte", "pmr") if p.get(k) is True})
+            personnes.append({k: v for k, v in q.items() if v not in (None, "")})
+    d = {k: _texte(brut.get(k)) for k in ("telephone", "source", "adresse", "ville", "langue",
+                                          "niveau_francais", "urgence_detail", "autre_vulnerabilite")}
+    d["code_postal"] = (_texte(brut.get("code_postal")) or "")[:5]
+    d["animal"] = brut.get("animal") if brut.get("animal") in ("Oui", "Non") else None
+    d["animaux"] = {str(k)[:20]: v for k, v in brut["animaux"].items() if isinstance(v, int) and 0 < v < 20} \
+        if isinstance(brut.get("animaux"), dict) else {}
+    d["a_verifier"] = [x for x in brut.get("a_verifier") or [] if isinstance(x, str)][:10] \
+        if isinstance(brut.get("a_verifier"), list) else []
+    d["interprete"] = brut.get("interprete") is True or None
+    d["urgence_vitale"] = brut.get("urgence_vitale") is True
+    d["resume"] = _texte(brut.get("resume"), 2000)
+    d["transcription"] = _texte(brut.get("transcription"), 100_000)
+    d["personnes"] = personnes[:12]
+    return d
