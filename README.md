@@ -2,7 +2,7 @@
 
 Reproduction locale du **SI SIAO** (Système d'information des Services intégrés d'accueil et
 d'orientation), limitée au **volet 115 (hébergement d'urgence)**. Elle sert à tester des projets
-qui interagissent avec le SI SIAO, en premier lieu **Miki**, l'assistant vocal du 115 (`../voix`),
+qui interagissent avec le SI SIAO, en premier lieu **Miki**, l'assistant vocal du 115 (`../miki`),
 sans toucher au vrai système ni à de vraies données.
 
 > ⚠️ Copie **non officielle**, **données fictives uniquement**. L'en-tête bleu clair (comme
@@ -71,8 +71,10 @@ au-dessus des demandes du cycle : elle ne dépend pas du cycle.
   réactivant, tout réapparaît. Le réglage vaut pour tout le territoire.
 
 Le code est dans `app/miki.py` (règles), `app/routes/miki.py` et les gabarits `_miki_file.html`
-et `miki_dossier.html`. Pour brancher l'assistant vocal, `miki.enregistrer_appel()` est le point
-d'entrée. Les 7 pré-dossiers fictifs de démonstration sont créés par `python -m app.seed` (ajoutés
+et `miki_dossier.html`. L'assistant vocal se branche par deux adresses : `POST /api/miki/appels`
+(pré-dossier en fin d'appel, via `miki.enregistrer_appel()`) et `POST /api/miki/places` (places libres
+compatibles pendant l'appel). Sans `MIKI_JETON`, seul ce poste peut les appeler ; avec, l'en-tête
+`X-Miki-Jeton` doit avoir la même valeur. Les 7 pré-dossiers fictifs de démonstration sont créés par `python -m app.seed` (ajoutés
 automatiquement à une base existante qui n'en a pas).
 
 ## Ce qui n'est pas reproduit (ou l'est partiellement)
